@@ -61,6 +61,7 @@ const at=(a,o={})=>`data-a="${a}" `+Object.entries(o).map(([k,v])=>`data-${k}="$
 const btn=(t,a,o,c='s')=>`<button type="button" class="${c}" ${at(a,o)}>${t}</button>`;
 
 // ---------- نافذة الإدخال ----------
+const UI={}; // نقاط ربط يملؤها ملف الشكل الاختياري skin.js (self.SKIN)
 function form(title,body,onSave,o={}){
   dlg.innerHTML=`<form method="dialog"><h2>${h(title)}</h2>${body}<div class="ft"><button class="p" type="submit">${o.ok||'حفظ'}</button>${o.extra||''}<span class="sp"></span><button type="button" ${at('close')}>إغلاق</button></div></form>`;
   const F=dlg.querySelector('form');
@@ -68,6 +69,7 @@ function form(title,body,onSave,o={}){
   const live=()=>{if(o.live)F.querySelector('.sum').innerHTML=o.live(val())};
   F.oninput=()=>{live();snap()};live();dlg._val=val;dlg._live=live;
   F.onsubmit=e=>{e.preventDefault();const err=onSave(val());if(typeof err==='string'){toast(err);return}dlg.close()};
+  UI.form?.(title,o);
   if(!dlg.open)dlg.showModal();
 }
 dlg.addEventListener('close',()=>{cur=null;snap()});
@@ -520,14 +522,16 @@ view.addEventListener('change',e=>{const i=e.target.id;if(i==='sb')SC.b=e.target
 
 // ---------- الرسم ----------
 function fix(){const need=tab==='setup'||tab==='annual'||tab==='rent'||tab==='contracts';if(S.b!=='all'&&S.b!=='office'&&!D.buildings[S.b])S.b='all';if(need&&S.b==='office')S.b='all';if(tab==='setup'&&S.b==='all')S.b=bids()[0]||'all';if(tab==='reports'&&!['result','costs',...FIN].includes(S.rep)&&S.b==='office')S.b='all';if(tab==='annual'&&S.f==='own')S.f='all'}
-function body(){if(ready<5)return;dirty();$('h1').textContent=title();fix();view.innerHTML=V[tab].draw()}
-function draw(){$('#nav').innerHTML=TABS.map(([k,t])=>`<a href="#${k}"${k===tab?' aria-current="page"':''}>${t}</a>`).join('');if(ready<5)return;fix();bar.innerHTML=V[tab].bar();body();snap()}
-function route(){const k=location.hash.slice(1);tab=V[k]?k:'home';draw();$('#nav [aria-current]')?.scrollIntoView({block:'nearest',inline:'center'});scrollTo(0,0)}
+function body(){if(ready<5)return;dirty();$('h1').textContent=title();fix();view.innerHTML=V[tab].draw();UI.body?.()}
+function draw(){if(UI.nav)UI.nav(tab);else $('#nav').innerHTML=TABS.map(([k,t])=>`<a href="#${k}"${k===tab?' aria-current="page"':''}>${t}</a>`).join('');if(ready<5)return;fix();bar.innerHTML=V[tab].bar();body();snap()}
+function route(){const k=location.hash.slice(1);tab=V[k]?k:'home';UI.route?.(tab);draw();$('#nav [aria-current]')?.scrollIntoView({block:'nearest',inline:'center'});scrollTo(0,0)}
 addEventListener('hashchange',route);
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const{a,...o}=t.dataset;if(['collect','due','tx','move','contract','payInst','bld','unit','paste','general','openings','cat'].includes(a))cur={a,o};A[a]?.(o)});
 let qt;bar.addEventListener('input',e=>{const k=e.target.dataset.s;if(k!=='q')return;S.q=e.target.value.trim();clearTimeout(qt);qt=setTimeout(body,180)});
 bar.addEventListener('change',e=>{const k=e.target.dataset.s,v=e.target.value;if(!k||k==='q')return;if(k==='mm')S.m=S.y+'-'+v;else if(k==='y'){S.y=+v;S.m=v+S.m.slice(4)}else S[k]=v;keep();draw()});
 const tip=e=>{const t=e.target.closest?.('[data-tip]'),el=$('#tip');if(t&&el)el.textContent=t.dataset.tip};view.addEventListener('pointerover',tip);view.addEventListener('focusin',tip);
+
+self.SKIN?.({UI,S,V,A,SC,$,dlg,view,bar,h,f0,kd,kz,np,p2,dt,today,opt,inp,sel,tbl,at,btn,form,toast,keep,uno,USE,years,ym,period,money,title,rentRows,facade,key,needOpen,findUnit,dueSum,row0,annualRem,REP,FIN,cur:()=>cur,tab:()=>tab,draw:()=>draw(),body:()=>body()});
 
 // ---------- الاتصال ----------
 async function start(hot){
