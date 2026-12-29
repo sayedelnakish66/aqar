@@ -463,13 +463,20 @@ Object.assign(A,{
   scanAdd:({cam})=>pick('image/*',!cam,async fs=>{SC.err='';for(const f of fs){if(SC.ph.length>=10){SC.err='الحد 10 صور في المرة الواحدة';break}try{SC.ph.push({id:nid(),url:await shrink(f)})}catch(e){SC.err=e.ui||'تعذر فتح الصورة'}}body()},cam),
   scanDrop:({id})=>{SC.ph=SC.ph.filter(p=>p.id!==id);body()},
   scanZoom:({id})=>{const p=SC.ph.find(x=>x.id===id);dlg.innerHTML=`<form method="dialog"><div class="scroll zoom"><img src="${p.url}" alt="صفحة الدفتر"></div><div class="ft"><button type="button" ${at('close')}>إغلاق</button></div></form>`;dlg.showModal()},
-  scanRead:async()=>{
-    if(SC.busy)return;const L=SC.ph.filter(p=>!p.done);if(!L.length)return toast('أضف صورة أولاً');if(!self.askAI)return;SC.err='';let n=0;
-    const b0=SC.b&&SC.b!=='all'?SC.b:'',m0=SC.m;
-    for(const p of L){SC.busy=`جاري قراءة الصورة ${++n} من ${L.length}… قد تأخذ حتى دقيقة لكل صورة.`;body();
-      try{const j=await self.askAI({prompt:scPrompt(),image:p.url,schema:scSchema(),model:cfg().ai});const k=SC.items.length;scAdd(j.items,p.id,b0,m0);for(const t of j.totals||[])if(+t.amount)SC.totals.push({l:String(t.label||'مجموع'),a:r3(t.amount)});p.done=SC.items.length-k;if(j.backup)SC.err='قرأ النموذج الاحتياطي إحدى الصور لأن الأساسي لم يرد، ودقته أقل. راجع التواريخ وأرقام الوحدات.';if(!p.done)SC.err='لم أجد معاملات في إحدى الصور. صوّرها أقرب وبإضاءة أوضح.'}
-      catch(e){SC.err=e.ui||'تعذرت القراءة. تأكد من الإنترنت وحاول مرة أخرى.';break}}
-    SC.busy='';scPlan(SC.items,true);scKeep();body()},
+  // تُقرأ ثلاث صور معاً، وتظهر بنود كل صورة فور وصولها. مع id: إعادة قراءة صورة واحدة بالنموذج الأدق، وبنودها القديمة تُستبدل بعد النجاح فقط
+  scanRead:async({id}={})=>{
+    if(SC.busy||!self.askAI)return;const L=SC.ph.filter(p=>id?p.id===id:p.done==null);if(!L.length)return toast('أضف صورة أولاً');
+    const b0=SC.b&&SC.b!=='all'?SC.b:'',m0=SC.m,Q=[...L],prompt=scPrompt(),schema=scSchema();let n=0,stop=false;SC.err='';
+    const show=()=>{SC.busy=id?'جاري إعادة القراءة بدقة أعلى… قد تأخذ حتى دقيقة.':`جاري القراءة… اكتمل ${n} من ${L.length}`;body()};show();
+    const work=async()=>{for(let p;!stop&&(p=Q.shift());){
+      try{const j=await self.askAI({prompt,image:p.url,schema,model:cfg().ai,fine:!!id});
+        if(id){SC.items=SC.items.filter(x=>x.p!==p.id);SC.totals=SC.totals.filter(t=>t.p!==p.id)}
+        const k=SC.items.length;scAdd(j.items,p.id,b0,m0);for(const t of j.totals||[])if(+t.amount)SC.totals.push({l:String(t.label||'مجموع').slice(0,60),a:r3(t.amount),p:p.id});
+        p.done=SC.items.length-k;if(!p.done)SC.err='لم أجد معاملات في إحدى الصور. صوّرها أقرب وبإضاءة أوضح.';if(j.backup)SC.err='النموذج الأدق مزدحم الآن، فأُعيدت القراءة بالنموذج السريع.';
+        scPlan(SC.items,true);scKeep()}
+      catch(e){SC.err=e.ui||'تعذرت القراءة. تأكد من الإنترنت وحاول مرة أخرى.';stop=true}
+      n++;show()}};
+    await Promise.all([work(),work(),work()]);SC.busy='';body()},
   scanFile:()=>pick('.json,application/json',false,async([f])=>{let j;try{j=JSON.parse(await f.text())}catch{}if(j?.app!=='aqar-scan'||!Array.isArray(j.items))return toast('هذا ليس ملف قراءة دفتر');scAdd(j.items,'',SC.b&&SC.b!=='all'?SC.b:'',SC.m);scPlan(SC.items,true);scKeep();body()}),
   scanOn:({id})=>{const it=SC.items.find(x=>x.id===id),e=scPlan(SC.items).N[id].find(x=>x[1]===2);if(!it.on&&e)toast(e[0]);else it.on=!it.on;scKeep();body()},
   scanDel:({id})=>{const old=[...SC.items];SC.items=SC.items.filter(x=>x.id!==id);scKeep();dlg.close();body();toast('حُذف البند من المسودة',()=>{SC.items=old;scKeep();body()})},
@@ -499,7 +506,7 @@ V.scan={bar:()=>{SC.m||=S.m;SC.b||=S.b;return''},draw(){
   SC.m||=S.m;SC.b||=S.b;if(SC.b!=='all'&&SC.b!=='office'&&!D.buildings[SC.b])SC.b='all';
   const {N}=scPlan(SC.items),on=SC.items.filter(x=>x.on),need=SC.items.filter(x=>!x.on).length,L=[...SC.items].sort((x,y)=>x.on-y.on),yy=years();
   const top=`<div class="bar" id="sbar"><label>الصفحة تخص<select id="sb">${opt([['all','أكثر من عمارة'],...[...bids(),'office'].map(b=>[b,bname(b)])],SC.b)}</select></label><label>الشهر<select id="sm">${opt(MN.map((x,i)=>[p2(i+1),x]),SC.m.slice(5))}</select></label><label>السنة<select id="sy">${opt(yy,SC.m.slice(0,4))}</select></label>${self.askAI?btn('فتح الكاميرا','scanAdd',{cam:1},SC.ph.length?'':'p')+btn('اختيار صور','scanAdd',{},''):''}<span class="sp"></span>${btn('بند يدوي','scanEdit',{},'')}${btn('فتح ملف قراءة','scanFile',{},'')}</div>`;
-  const ph=SC.ph.length?`<div class="shots">${SC.ph.map(p=>`<figure><button type="button" ${at('scanZoom',{id:p.id})} aria-label="تكبير الصورة"><img src="${p.url}" alt="صفحة من الدفتر"></button><figcaption>${p.done!=null?`البنود: ${p.done}`:btn('إزالة','scanDrop',{id:p.id},'s x')}</figcaption></figure>`).join('')}${SC.ph.some(p=>p.done==null)&&!SC.busy?btn('قراءة الصور','scanRead',{},'p'):''}</div>`:'';
+  const ph=SC.ph.length?`<div class="shots">${SC.ph.map(p=>`<figure><button type="button" ${at('scanZoom',{id:p.id})} aria-label="تكبير الصورة"><img src="${p.url}" alt="صفحة من الدفتر"></button><figcaption>${p.done!=null?`البنود: ${p.done}${SC.busy?'':btn('إعادة قراءة أدق','scanRead',{id:p.id})}`:btn('إزالة','scanDrop',{id:p.id},'s x')}</figcaption></figure>`).join('')}${SC.ph.some(p=>p.done==null)&&!SC.busy?btn('قراءة الصور','scanRead',{},'p'):''}</div>`:'';
   const st=(SC.busy?`<p class="sum" role="status">${h(SC.busy)}</p>`:'')+(SC.err?`<p class="hot" role="alert">${h(SC.err)}</p>`:'');
   if(!SC.items.length)return top+ph+st+(SC.ph.length?'':`<p class="empty">صوّر صفحة الدفتر كاملة وبإضاءة جيدة. البنود المقروءة تظهر هنا للمراجعة، ولا يُسجل شيء قبل موافقتك.</p>`)+(self.askAI?'<p class="mut sm">الصور تُرسل إلى خدمة Gemini من جوجل للقراءة، ولا تُحفظ في البرنامج. غطِّ أي بيانات لا تريد إرسالها.</p>':'');
   const g={};for(const x of SC.items)g[x.k]=r3((g[x.k]||0)+r3(x.a));
