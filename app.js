@@ -434,6 +434,7 @@ function scPlan(items,init){
 // تحويل قراءة الذكاء الاصطناعي إلى بنود المسودة
 function scAdd(raw,p,b0,m0){
   for(const x of raw||[]){
+    for(const f of['unit','name','text','raw','note','building'])x[f]=String(x[f]??'').slice(0,200);x.unit=digits(x.unit).match(/\d+\s*[\/\-]\s*\d+/)?.[0]||x.unit.slice(0,20);
     const id=nid(),bn=norm(x.building),b=(bn&&(bids().find(z=>norm(bname(z))===bn)||(bn===norm(bname('office'))?'office':'')))||b0||'',k=SK[x.type]?x.type:'',it={id,p,k,b,m:/^\d{4}-\d\d$/.test(x.month||'')?x.month:m0,a:np(x.amount)||0,d:isDate(x.date)?x.date:'',who:String(x.name||''),no:digits(x.unit).trim(),s:String(x.text||''),cat:CAT[x.category]?x.category:k==='exp'?'other':'',raw:String(x.raw||''),q:String(x.note||'')||(x.sure===false?'القراءة غير مؤكدة، راجعها على الصورة':'')};
     if(UK.has(k)&&b&&b!=='office'){const [u,rev]=findUnit(b,it.no);it.u=u;if(rev)it.q=[it.q,`رقم الوحدة قُرئ «${it.no}» واعتُبر ${uno(b,u)}`].filter(Boolean).join('، ');
       if(!u&&!it.no&&words(it.who).length){const c=units(b).filter(([,z])=>alike(it.who,z.t)||alike(it.who,z.o));if(c.length===1){it.u=c[0][0];it.no=c[0][1].no;it.q=[it.q,'الوحدة حُددت من الاسم'].filter(Boolean).join('، ')}}}
@@ -441,12 +442,12 @@ function scAdd(raw,p,b0,m0){
     SC.items.push(it);
   }
 }
-const scSchema=()=>({type:'OBJECT',required:['items'],properties:{items:{type:'ARRAY',items:{type:'OBJECT',required:['type','amount','sure','raw'],properties:{type:{type:'STRING',enum:[...SO,'unclear']},building:{type:'STRING'},unit:{type:'STRING'},name:{type:'STRING'},amount:{type:'NUMBER'},date:{type:'STRING'},month:{type:'STRING'},category:{type:'STRING',enum:catInfo().map(c=>c.k)},text:{type:'STRING'},raw:{type:'STRING'},note:{type:'STRING'},sure:{type:'BOOLEAN'}}}},totals:{type:'ARRAY',items:{type:'OBJECT',properties:{label:{type:'STRING'},amount:{type:'NUMBER'}}}}}});
+const scSchema=()=>({type:'OBJECT',required:['items'],properties:{items:{type:'ARRAY',items:{type:'OBJECT',required:['type','unit','date','amount','sure','raw'],properties:{type:{type:'STRING',enum:[...SO,'unclear']},building:{type:'STRING'},unit:{type:'STRING'},name:{type:'STRING'},amount:{type:'NUMBER'},date:{type:'STRING'},month:{type:'STRING'},category:{type:'STRING',enum:catInfo().map(c=>c.k)},text:{type:'STRING'},raw:{type:'STRING'},note:{type:'STRING'},sure:{type:'BOOLEAN'}}}},totals:{type:'ARRAY',items:{type:'OBJECT',properties:{label:{type:'STRING'},amount:{type:'NUMBER'}}}}}});
 const scPrompt=()=>`أنت محاسب تنقل صفحة دفتر مكتوبة بخط اليد لمكتب عقاري كويتي. اقرأ الصورة سطراً سطراً وأرجع كل معاملة في items بنفس ترتيب الصفحة.
 type: collect تحصيل إيجار أو صيانة شهرية من وحدة، xfer مبلغ حُوّل أو سُلّم لمالك الوحدة، exp مصروف، inc إيراد آخر، ann دفعة صيانة سنوية، ac اشتراك تكييف سنوي، unclear إذا لم يتضح النوع.
 إذا كان السطر الواحد فيه المحصل والمحول للمالك فأرجع بندين: collect ثم xfer. العمولة ليست بنداً، اذكرها في note فقط إذا لم تكن ${cfg().com??5}.
 amount بالدينار: «220/000» و«220.000» تعني 220، و«5/500» تعني 5.5. انتبه للأرقام المتشابهة ٢ و٣ و٧ و٨ و٠ و٥.
-date بصيغة YYYY-MM-DD واتركه فارغاً إذا لم يُكتب، والتاريخ في الدفتر يوم ثم شهر. علامة التكرار (〃) تعني نفس قيمة السطر السابق. month بصيغة YYYY-MM هو الشهر الذي تخصه المعاملة إذا كان مكتوباً، وإلا فارغ.
+date بصيغة YYYY-MM-DD، اكتبه لكل سطر فيه تاريخ ولو كان يوماً وشهراً فقط، واتركه فارغاً إذا لم يُكتب، والتاريخ في الدفتر يوم ثم شهر. علامة التكرار (〃) تعني نفس قيمة السطر السابق. month بصيغة YYYY-MM هو الشهر الذي تخصه المعاملة إذا كان مكتوباً، وإلا فارغ.
 unit رقم الوحدة كما كُتب (دور/شقة)، name الاسم المكتوب، text بيان مختصر للمصروف أو الإيراد، raw نص السطر كما هو.
 category للمصروف فقط: ${catInfo().map(c=>c.k+'='+c.n).join('، ')}.
 building اسم العمارة فقط إذا كُتب في الصفحة، من هذه: ${bids().map(b=>`${bname(b)} (وحداتها: ${units(b).map(x=>x[1].no).join(' ')})`).join('؛ ')}؛ ${bname('office')}.
@@ -465,8 +466,8 @@ Object.assign(A,{
   scanRead:async()=>{
     if(SC.busy)return;const L=SC.ph.filter(p=>!p.done);if(!L.length)return toast('أضف صورة أولاً');if(!self.askAI)return;SC.err='';let n=0;
     const b0=SC.b&&SC.b!=='all'?SC.b:'',m0=SC.m;
-    for(const p of L){SC.busy=`جاري قراءة الصورة ${++n} من ${L.length}…`;body();
-      try{const j=await self.askAI({prompt:scPrompt(),image:p.url,schema:scSchema(),model:cfg().ai});const k=SC.items.length;scAdd(j.items,p.id,b0,m0);for(const t of j.totals||[])if(+t.amount)SC.totals.push({l:String(t.label||'مجموع'),a:r3(t.amount)});p.done=SC.items.length-k;if(!p.done)SC.err='لم أجد معاملات في إحدى الصور. صوّرها أقرب وبإضاءة أوضح.'}
+    for(const p of L){SC.busy=`جاري قراءة الصورة ${++n} من ${L.length}… قد تأخذ حتى دقيقة لكل صورة.`;body();
+      try{const j=await self.askAI({prompt:scPrompt(),image:p.url,schema:scSchema(),model:cfg().ai});const k=SC.items.length;scAdd(j.items,p.id,b0,m0);for(const t of j.totals||[])if(+t.amount)SC.totals.push({l:String(t.label||'مجموع'),a:r3(t.amount)});p.done=SC.items.length-k;if(j.backup)SC.err='قرأ النموذج الاحتياطي إحدى الصور لأن الأساسي لم يرد، ودقته أقل. راجع التواريخ وأرقام الوحدات.';if(!p.done)SC.err='لم أجد معاملات في إحدى الصور. صوّرها أقرب وبإضاءة أوضح.'}
       catch(e){SC.err=e.ui||'تعذرت القراءة. تأكد من الإنترنت وحاول مرة أخرى.';break}}
     SC.busy='';scPlan(SC.items,true);scKeep();body()},
   scanFile:()=>pick('.json,application/json',false,async([f])=>{let j;try{j=JSON.parse(await f.text())}catch{}if(j?.app!=='aqar-scan'||!Array.isArray(j.items))return toast('هذا ليس ملف قراءة دفتر');scAdd(j.items,'',SC.b&&SC.b!=='all'?SC.b:'',SC.m);scPlan(SC.items,true);scKeep();body()}),

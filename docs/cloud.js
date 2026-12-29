@@ -25,10 +25,11 @@ else{
     const token=await auth.currentUser.getIdToken(),body=JSON.stringify({contents:[{role:'user',parts:[{text:prompt},{inlineData:{mimeType:'image/jpeg',data:image.split(',')[1]}}]}],generationConfig:{responseMimeType:'application/json',responseSchema:schema}});
     let last;
     for(const m of [...new Set([model,...MODELS].filter(Boolean))]){
-      const r=await fetch(`https://firebasevertexai.googleapis.com/v1beta/projects/${cfg.projectId}/models/${encodeURIComponent(m)}:generateContent`,{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':cfg.apiKey,'X-Firebase-Appid':cfg.appId||'',Authorization:'Firebase '+token},body,signal:AbortSignal.timeout(120000)});
+      let r;try{r=await fetch(`https://firebasevertexai.googleapis.com/v1beta/projects/${cfg.projectId}/models/${encodeURIComponent(m)}:generateContent`,{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':cfg.apiKey,'X-Firebase-Appid':cfg.appId||'',Authorization:'Firebase '+token},body,signal:AbortSignal.timeout(90000)})}catch(e){last=[0,e.name==='TimeoutError'?'تأخر الرد':'انقطع الاتصال'];continue}
       const j=await r.json().catch(()=>({}));
-      if(r.ok){const c=j.candidates?.[0],t=(c?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');try{return JSON.parse(t)}catch{throw{ui:c?.finishReason==='MAX_TOKENS'?'الصفحة فيها سطور كثيرة. صوّر نصفها ثم النصف الآخر.':'لم تكتمل القراءة. حاول مرة أخرى أو صوّر الصفحة أوضح.'}}}
+      if(r.ok){const c=j.candidates?.[0],t=(c?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');try{return{...JSON.parse(t),backup:m!==(model||MODELS[0])}}catch{throw{ui:c?.finishReason==='MAX_TOKENS'?'الصفحة فيها سطور كثيرة. صوّر نصفها ثم النصف الآخر.':'لم تكتمل القراءة. حاول مرة أخرى أو صوّر الصفحة أوضح.'}}}
       last=[r.status,j.error?.message||''];
+      if(/app ?check/i.test(last[1]))throw{ui:'رفض Firebase الطلب بسبب App Check. من App Check ثم APIs اجعل Firebase AI Logic على Unenforced، وانتظر حتى 15 دقيقة ثم حاول مرة أخرى.'};
       if(r.status===401||r.status===403)throw{ui:'خدمة قراءة الصور غير مفعّلة في Firebase. افتح AI Logic في مشروعك واضغط Get started واختر Gemini Developer API. ('+last.join(' ').slice(0,160)+')'};
     }
     throw{ui:last[0]===429?'وصلت لحد الاستخدام المجاني. انتظر دقيقة، وإذا تكرر فحاول غداً.':'تعذرت القراءة ('+last.join(' ').slice(0,160)+').'};
