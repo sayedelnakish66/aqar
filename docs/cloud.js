@@ -1,7 +1,7 @@
 // طبقة الربط: تعطي app.js نفس الواجهة (claude.use) لكن فوق Firebase، مع الدخول بحساب جوجل.
 {
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
-const gate=el('div',{id:'gate'}),msg=(t,...k)=>{gate.replaceChildren(el('h1',{textContent:'إدارة العمارات'}),el('p',{textContent:t}),...k);gate.hidden=false};
+const gate=el('div',{id:'gate'}),msg=(t,...k)=>{gate.replaceChildren(el('h1',{textContent:'شركة الراعي جروب العقارية'}),el('p',{textContent:t}),...k);gate.hidden=false};
 document.body.append(gate);
 const code=e=>Object.assign(new Error(e.message),{code:{'permission-denied':'invalid_argument','resource-exhausted':'quota_exceeded',unauthenticated:'revoked'}[e.code]||'unavailable'});
 // Firestore يستبدل الحقل إذا كان الكائن فارغاً، فنحذف الفارغ قبل الدمج
