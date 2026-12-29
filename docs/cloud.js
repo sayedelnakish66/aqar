@@ -18,9 +18,24 @@ else{
   fs.enablePersistence({synchronizeTabs:true}).catch(()=>{});
   const db={collection:c=>({limit:n=>({onSnapshot:(f,g)=>fs.collection(c).limit(n).onSnapshot(f,e=>g(code(e)))})}),
     doc:p=>{const r=fs.doc(p);return{get:()=>r.get().catch(e=>{throw code(e)}),set:d=>write(r.set(d)),update:d=>write(r.set(trim(d),{merge:true})),delete:()=>write(r.delete())}}};
+  // قراءة صور الدفتر عبر Firebase AI Logic (Gemini Developer API، الخطة المجانية). إذا توقف نموذج يُجرّب التالي
+  const MODELS=['gemini-3.8-flash','gemini-3.5-flash-lite'];
+  window.askAI=async({prompt,image,schema,model})=>{
+    if(!navigator.onLine)throw{ui:'القراءة تحتاج اتصالاً بالإنترنت.'};
+    const token=await auth.currentUser.getIdToken(),body=JSON.stringify({contents:[{role:'user',parts:[{text:prompt},{inlineData:{mimeType:'image/jpeg',data:image.split(',')[1]}}]}],generationConfig:{responseMimeType:'application/json',responseSchema:schema}});
+    let last;
+    for(const m of [...new Set([model,...MODELS].filter(Boolean))]){
+      const r=await fetch(`https://firebasevertexai.googleapis.com/v1beta/projects/${cfg.projectId}/models/${encodeURIComponent(m)}:generateContent`,{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':cfg.apiKey,'X-Firebase-Appid':cfg.appId||'',Authorization:'Firebase '+token},body,signal:AbortSignal.timeout(120000)});
+      const j=await r.json().catch(()=>({}));
+      if(r.ok){const c=j.candidates?.[0],t=(c?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');try{return JSON.parse(t)}catch{throw{ui:c?.finishReason==='MAX_TOKENS'?'الصفحة فيها سطور كثيرة. صوّر نصفها ثم النصف الآخر.':'لم تكتمل القراءة. حاول مرة أخرى أو صوّر الصفحة أوضح.'}}}
+      last=[r.status,j.error?.message||''];
+      if(r.status===401||r.status===403)throw{ui:'خدمة قراءة الصور غير مفعّلة في Firebase. افتح AI Logic في مشروعك واضغط Get started واختر Gemini Developer API. ('+last.join(' ').slice(0,160)+')'};
+    }
+    throw{ui:last[0]===429?'وصلت لحد الاستخدام المجاني. انتظر دقيقة، وإذا تكرر فحاول غداً.':'تعذرت القراءة ('+last.join(' ').slice(0,160)+').'};
+  };
   const signIn=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>{if(!/closed|cancelled/.test(e.code))msg('تعذر الدخول ('+e.code+'). اسمح بالنوافذ المنبثقة وحاول مرة أخرى.',inBtn())});
   const inBtn=()=>el('button',{className:'p',textContent:'الدخول بحساب جوجل',onclick:signIn});
-  const out=()=>auth.signOut().then(()=>location.reload());
+  const out=()=>{try{localStorage.removeItem('aqarScan')}catch{}return auth.signOut().then(()=>location.reload())};
   msg('جاري التحميل…');
   auth.onAuthStateChanged(async u=>{
     if(!u)return msg('سجّل الدخول بالحساب المصرح له.',inBtn());
