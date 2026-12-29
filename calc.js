@@ -1,0 +1,67 @@
+// الحسابات فقط: لا يوجد هنا أي تعامل مع الشاشة. كل مبلغ بالدينار الكويتي.
+// D = نسخة البيانات الحية. كل عمارة لها مستند شهري months/<عمارة>_<سنة-شهر> فيه rows (الوحدات) و tx (المصروفات وغيرها).
+const D={buildings:{},months:{},dues:{},contracts:{},meta:{}};
+const r3=x=>Math.round((+x||0)*1000)/1000;
+const ents=o=>Object.entries(o||{}).filter(e=>e[1]!=null);
+const mkey=(b,m)=>b+'_'+m;
+const MN=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const mname=m=>MN[+m.slice(5)-1]+' '+m.slice(0,4);
+const madd=(m,n)=>{const t=+m.slice(0,4)*12+ +m.slice(5)-1+n;return Math.floor(t/12)+'-'+String(t%12+1).padStart(2,'0')};
+const CAT={water:'تنكر الماء',guard:'معاش الحارس',elec:'كهرباء وماء',ac:'صيانة التكييف',lift:'صيانة المصاعد',repair:'تصليحات',cam:'كاميرات',gov:'بلدية ورسوم',misc:'نثريات',
+  stat:'قرطاسية',sal:'معاشات المكتب',rentoff:'إيجار المكتب',tel:'هاتف وإنترنت',other:'أخرى'};
+const REV={com:'عمولات التحصيل',mnt:'صيانة شهرية',ann:'صيانة سنوية',ac:'صيانة تكييف',wat:'الماء',inc:'إيرادات أخرى'};
+let memo={},payIdx=null;
+function dirty(){memo={};payIdx=null}
+// دفعات الصيانة السنوية مفهرسة حسب شهر الإثبات
+function pays(b,m){
+  if(!payIdx){payIdx={};for(const [,d] of ents(D.dues))for(const [u,r] of ents(d.rows))for(const [id,p] of ents(r.pays))(payIdx[mkey(d.b,p.m)]??=[]).push({u,id,y:d.y,...p})}
+  return payIdx[mkey(b,m)]||[];
+}
+// صف وحدة في شهر: يُخصم من المحصل العمولة ثم الماء ثم الصيانة، والباقي للمالك
+function calcRow(r,b,u,m){
+  const due=r3((+r.prev||0)+(+r.rent||+r.mnt||0)),paid=r3(r.paid);
+  let left=paid;const take=v=>{const t=Math.max(0,Math.min(left,+v||0));left=r3(left-t);return t};
+  const com=take(r.com),wat=take(r.wat),mnt=take(r.mnt);
+  const via=r3(pays(b,m).filter(p=>p.u===u&&p.via==='rent').reduce((s,p)=>s+p.a,0));
+  const pay=r3(left-via),out=r3(r.out);
+  return{due,paid,rem:r3(Math.max(0,due-paid)),com,wat,mnt,via,pay,out,own:r3(pay-out)};
+}
+function calcMonth(b,m){
+  const k=mkey(b,m);if(memo[k])return memo[k];
+  const d=D.months[k]||{},s={com:0,mnt:0,ann:0,ac:0,wat:0,inc:0,exp:0,due:0,paid:0,rem:0,out:0,own:0,cashAnn:0,min:0,mout:0,cats:{},cnt:0,ok:0};
+  for(const [u,r] of ents(d.rows)){const c=calcRow(r,b,u,m);for(const f of['com','mnt','wat','due','paid','rem','out','own'])s[f]+=c[f];if(c.due){s.cnt++;if(!c.rem)s.ok++}}
+  for(const p of pays(b,m)){s[p.k==='ac'?'ac':'ann']+=p.a;if(p.via!=='rent')s.cashAnn+=p.a;
+    else if(!d.rows?.[p.u])s.own-=p.a}
+  for(const [,t] of ents(d.tx)){const a=+t.a||0;
+    if(t.k==='exp'){s.exp+=a;s.cats[t.cat||'other']=(s.cats[t.cat||'other']||0)+a}
+    else if(t.k==='inc')s.inc+=a;else if(t.k==='in')s.min+=a;else if(t.k==='out')s.mout+=a}
+  s.rev=s.com+s.mnt+s.ann+s.ac+s.wat+s.inc;s.net=s.rev-s.exp;
+  s.cash=s.paid+s.cashAnn+s.inc+s.min-s.exp-s.out-s.mout;
+  for(const f in s)if(typeof s[f]==='number')s[f]=r3(s[f]);
+  return memo[k]=s;
+}
+function sum(bs,ms){
+  const t={cats:{}};
+  for(const b of bs)for(const m of ms){const c=calcMonth(b,m);for(const f in c)if(f==='cats')for(const k in c.cats)t.cats[k]=r3((t.cats[k]||0)+c.cats[k]);else t[f]=r3((t[f]||0)+c[f])}
+  return t;
+}
+const allMonths=()=>{const s=new Set();for(const [,d] of ents(D.months))s.add(d.m);for(const [,d] of ents(D.dues))for(const [,r] of ents(d.rows))for(const [,p] of ents(r.pays))s.add(p.m);return[...s].sort()};
+const bids=()=>ents(D.buildings).sort((a,b)=>(a[1].i||0)-(b[1].i||0)).map(e=>e[0]);
+const bname=b=>b==='office'?(D.meta.settings?.office||'المكتب'):D.buildings[b]?.name||b;
+const opening=b=>+(b==='office'?D.meta.settings?.open:D.buildings[b]?.open)||0;
+// الرصيد الحالي = الافتتاحي + كل المقبوض − كل المصروف والمحول للملاك
+function balance(b){const s=sum([b],allMonths());return{cash:r3(opening(b)+(s.cash||0)),own:s.own||0}}
+const units=b=>ents(D.buildings[b]?.units).sort((a,c)=>(a[1].i||0)-(c[1].i||0));
+function rowFromUnit(x){
+  const m=x.use==='managed';if(!(m&&+x.rent)&&!+x.mnt)return null;
+  const r={rent:m?+x.rent||0:0,com:m?+x.com||0:0,wat:m?+x.wat||0:0,mnt:+x.mnt||0,paid:0,out:0,t:x.t||'',o:x.o||''};
+  if(x.part)r.p=1;return r;
+}
+function arrears(){ // كل متبقٍ: إيجار أو صيانة شهرية، وصيانة سنوية مستحقة
+  const o=[],t=new Date(),now=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0');
+  for(const [,d] of ents(D.months))if(d.m<=now)for(const [u,r] of ents(d.rows)){const c=calcRow(r,d.b,u,d.m);if(c.rem)o.push({b:d.b,u,m:d.m,k:+r.rent?'إيجار':'صيانة شهرية',a:c.rem,who:+r.rent?r.t||r.o:r.o||r.t})}
+  return o;
+}
+const dueSum=r=>{let p=0,a=0;for(const [,x] of ents(r.pays))x.k==='ac'?a+=x.a:p+=x.a;return{p:r3(p),a:r3(a),rem:r3(Math.max(0,(+r.due||0)-p)),arem:r3(Math.max(0,(+r.ac||0)-a))}};
+const parts=s=>String(s||'').split(/[،,]/).map(x=>x.trim().match(/^(.*?)\s*([\d.]+)\s*%?$/)).filter(Boolean).map(x=>[x[1],+x[2]]);
+if(typeof module!=='undefined')module.exports={D,calcMonth,sum,balance,arrears,dirty,bids};

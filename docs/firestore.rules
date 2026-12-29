@@ -1,0 +1,16 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signed() { return request.auth != null && request.auth.token.email_verified == true; }
+    function mail()   { return request.auth.token.email.lower(); }
+    function owner()  { return signed() && mail() == 'OWNER_EMAIL'; }
+    function entry()  { return /databases/$(db)/documents/access/$(mail()); }
+    function member() { return owner() || (signed() && exists(entry())); }
+    function editor() { return owner() || (signed() && exists(entry()) && get(entry()).data.role == 'edit'); }
+    match /access/{id} { allow read, write: if owner(); }
+    match /{c}/{id} {
+      allow read:  if c in ['buildings','months','dues','contracts','meta'] && member();
+      allow write: if c in ['buildings','months','dues','contracts','meta'] && editor();
+    }
+  }
+}

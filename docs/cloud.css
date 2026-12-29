@@ -1,0 +1,4 @@
+#gate{position:fixed;inset:0;z-index:20;background:var(--sea);display:grid;place-content:center;justify-items:center;text-align:center;gap:6px;padding:24px}
+#gate h1{font-size:36px}#gate p{max-width:44ch;margin:0 0 14px;overflow-wrap:anywhere}
+.acct{flex:1 0 100%;display:flex;gap:10px;align-items:center;justify-content:end;font-size:14px;padding-bottom:4px}
+.acct span{overflow:hidden;text-overflow:ellipsis}
