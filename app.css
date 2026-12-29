@@ -105,3 +105,8 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 .stack td:empty{display:none}.stack tfoot tr{border-top:2px solid var(--ink)}
 .kpi .wide{grid-column:1/-1}.hb{grid-template-columns:95px 1fr 75px}.lab{font-size:0}.lab span::first-letter{font-size:13px}}
 @media(prefers-reduced-motion:no-preference){.w,button{transition:background .15s,border-color .15s}}
+.fin td:first-child{min-width:190px}.fin .sec td{font:700 16px/1.4 var(--head);padding-top:20px;border-bottom:1px solid var(--ink)}
+.fin .tot td{border-bottom:1px solid var(--line)}.fin .net td{font-weight:700;font-size:17px;background:var(--sea);border:0}
+.ph{display:none}
+@media print{:root{color-scheme:light!important}body{background:#fff}.top,.bar,#toast,.act{display:none!important}main{padding:0}.wrap{max-width:none}.scroll{overflow:visible}.ph{display:flex;justify-content:space-between;margin-bottom:10px}table{font-size:11px}th,td{padding:4px 5px}.fin td:first-child{min-width:0}tr{break-inside:avoid}}
+.opt section{margin-bottom:26px}

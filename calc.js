@@ -7,11 +7,15 @@ const mkey=(b,m)=>b+'_'+m;
 const MN=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const mname=m=>MN[+m.slice(5)-1]+' '+m.slice(0,4);
 const madd=(m,n)=>{const t=+m.slice(0,4)*12+ +m.slice(5)-1+n;return Math.floor(t/12)+'-'+String(t%12+1).padStart(2,'0')};
-const CAT={water:'تنكر الماء',guard:'معاش الحارس',elec:'كهرباء وماء',ac:'صيانة التكييف',lift:'صيانة المصاعد',repair:'تصليحات',cam:'كاميرات',gov:'بلدية ورسوم',misc:'نثريات',
+// أنواع المصروفات الأساسية: [الاسم، زر سريع لِـ b عمارة / o مكتب]. الاسم والإخفاء والإضافة من صفحة الإعدادات (meta/settings.cats)
+const CAT={},CAT0={water:'تنكر الماء',guard:'معاش الحارس',elec:'كهرباء وماء',ac:'صيانة التكييف',lift:'صيانة المصاعد',repair:'تصليحات',cam:'كاميرات',gov:'بلدية ورسوم',misc:'نثريات',
   stat:'قرطاسية',sal:'معاشات المكتب',rentoff:'إيجار المكتب',tel:'هاتف وإنترنت',other:'أخرى'};
+const QUICK0={water:'b',guard:'b',elec:'b',ac:'b',lift:'b',repair:'b',misc:'bo',stat:'o',sal:'o',rentoff:'o',tel:'o'};
+const cfg=()=>D.meta.settings||{};
+const catInfo=()=>{const c=cfg().cats||{};return[...new Set([...Object.keys(CAT0),...Object.keys(c).filter(k=>c[k])])].map(k=>({k,n:c[k]?.n||CAT0[k]||k,off:!!c[k]?.off,q:c[k]?.q??QUICK0[k]??''}))};
 const REV={com:'عمولات التحصيل',mnt:'صيانة شهرية',ann:'صيانة سنوية',ac:'صيانة تكييف',wat:'الماء',inc:'إيرادات أخرى'};
 let memo={},payIdx=null;
-function dirty(){memo={};payIdx=null}
+function dirty(){memo={};payIdx=null;for(const c of catInfo())CAT[c.k]=c.n}
 // دفعات الصيانة السنوية مفهرسة حسب شهر الإثبات
 function pays(b,m){
   if(!payIdx){payIdx={};for(const [,d] of ents(D.dues))for(const [u,r] of ents(d.rows))for(const [id,p] of ents(r.pays))(payIdx[mkey(d.b,p.m)]??=[]).push({u,id,y:d.y,...p})}
@@ -28,10 +32,10 @@ function calcRow(r,b,u,m){
 }
 function calcMonth(b,m){
   const k=mkey(b,m);if(memo[k])return memo[k];
-  const d=D.months[k]||{},s={com:0,mnt:0,ann:0,ac:0,wat:0,inc:0,exp:0,due:0,paid:0,rem:0,out:0,own:0,cashAnn:0,min:0,mout:0,cats:{},cnt:0,ok:0};
-  for(const [u,r] of ents(d.rows)){const c=calcRow(r,b,u,m);for(const f of['com','mnt','wat','due','paid','rem','out','own'])s[f]+=c[f];if(c.due){s.cnt++;if(!c.rem)s.ok++}}
+  const d=D.months[k]||{},s={com:0,mnt:0,ann:0,ac:0,wat:0,inc:0,exp:0,due:0,paid:0,rem:0,out:0,own:0,ownP:0,ownN:0,cashAnn:0,min:0,mout:0,cats:{},cnt:0,ok:0};
+  for(const [u,r] of ents(d.rows)){const c=calcRow(r,b,u,m);for(const f of['com','mnt','wat','due','paid','rem','out','own'])s[f]+=c[f];s[c.own>0?'ownP':'ownN']+=Math.abs(c.own);if(c.due){s.cnt++;if(!c.rem)s.ok++}}
   for(const p of pays(b,m)){s[p.k==='ac'?'ac':'ann']+=p.a;if(p.via!=='rent')s.cashAnn+=p.a;
-    else if(!d.rows?.[p.u])s.own-=p.a}
+    else if(!d.rows?.[p.u]){s.own-=p.a;s.ownN+=p.a}}
   for(const [,t] of ents(d.tx)){const a=+t.a||0;
     if(t.k==='exp'){s.exp+=a;s.cats[t.cat||'other']=(s.cats[t.cat||'other']||0)+a}
     else if(t.k==='inc')s.inc+=a;else if(t.k==='in')s.min+=a;else if(t.k==='out')s.mout+=a}
@@ -64,4 +68,12 @@ function arrears(){ // كل متبقٍ: إيجار أو صيانة شهرية، 
 }
 const dueSum=r=>{let p=0,a=0;for(const [,x] of ents(r.pays))x.k==='ac'?a+=x.a:p+=x.a;return{p:r3(p),a:r3(a),rem:r3(Math.max(0,(+r.due||0)-p)),arem:r3(Math.max(0,(+r.ac||0)-a))}};
 const parts=s=>String(s||'').split(/[،,]/).map(x=>x.trim().match(/^(.*?)\s*([\d.]+)\s*%?$/)).filter(Boolean).map(x=>[x[1],+x[2]]);
-if(typeof module!=='undefined')module.exports={D,calcMonth,sum,balance,arrears,dirty,bids};
+// القوائم المالية على الأساس النقدي: الإيراد يُثبت عند تحصيله والمصروف في الشهر الذي يخصه
+const before=(m)=>allMonths().filter(x=>x<m),upto=m=>allMonths().filter(x=>x<=m);
+const openSum=bs=>r3(bs.reduce((s,b)=>s+opening(b),0));
+function position(bs,end){ // المركز المالي في نهاية شهر end. الأصول = الالتزامات + حقوق المكتب دائماً
+  const y0=end.slice(0,4)+'-01',all=sum(bs,upto(end)),old=sum(bs,before(y0)),z=k=>all[k]||0,open=openSum(bs);
+  const p={open,cash:r3(open+z('cash')),adv:z('ownN'),trust:z('ownP'),old:old.net||0,cur:r3(z('net')-(old.net||0)),mv:r3(z('min')-z('mout')),rem:z('rem')};
+  p.assets=r3(p.cash+p.adv);p.equity=r3(p.open+p.old+p.cur+p.mv);p.total=r3(p.trust+p.equity);return p;
+}
+if(typeof module!=='undefined')module.exports={D,calcMonth,sum,balance,arrears,dirty,bids,position,sum};

@@ -31,6 +31,7 @@ else{
     try{await fs.collection('access').limit(1).get();owner=true}catch{}
     gate.hidden=true;
     const bar=el('div',{className:'acct'},el('span',{textContent:mail}));
+    if(owner)window.openUsers=()=>people(fs);
     if(owner)bar.append(el('button',{className:'s',textContent:'المستخدمون',onclick:()=>people(fs)}));
     bar.append(el('button',{className:'s',textContent:'خروج',onclick:out}));
     document.querySelector('.acct')?.remove();document.querySelector('.top .wrap').prepend(bar);
