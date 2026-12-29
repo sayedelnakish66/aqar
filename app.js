@@ -224,7 +224,7 @@ function facade(b){
 }
 const key=`<div class="key"><span><i class="ok"></i>محصّل</span><span><i class="no"></i>لم يُحصّل</span><span><i></i>لا يوجد تحصيل</span></div>`;
 const kpi=(l,v,c='',n='')=>`<div class="${c}"><span>${l}</span><b class="${c.includes('wide')?'big':''}">${v}</b>${n?`<span>${n}</span>`:''}</div>`;
-const needOpen=m=>bids().length&&!bids().some(b=>ents(D.months[mkey(b,m)]?.rows).length)?`<div class="call"><div><h3>${h(mname(m))} لم يُفتح بعد</h3>فتح الشهر يجهّز كشف التحصيل لكل العمارات من بيانات الوحدات الحالية.</div>${btn('افتح '+h(mname(m)),'openMonth',{m},'p')}</div>`:'';
+const needOpen=(m,bs=bids())=>bs.some(b=>units(b).some(([,x])=>rowFromUnit(x)))&&!bs.some(b=>ents(D.months[mkey(b,m)]?.rows).length)?`<div class="call"><div><h3>${h(mname(m))} لم يُفتح بعد</h3>فتح الشهر يجهّز كشف التحصيل من بيانات الوحدات الحالية، لكل عمارة لم يُفتح لها.</div>${btn('افتح '+h(mname(m)),'openMonth',{m},'p')}</div>`:'';
 
 // ---------- الصفحات ----------
 const V={
@@ -249,7 +249,7 @@ home:{bar:()=>seg('per',[['m','شهر'],['y','سنة كاملة']])+(S.per==='m'
   <section><header><h2>يحتاج متابعة</h2></header>${al.length?`<ul class="al">${al.slice(0,9).map(x=>`<li><span>${x[0]}</span>${x[1]}</li>`).join('')}</ul>`:'<p class="mut">لا يوجد شيء متأخر.</p>'}</section></div>`}},
 
 rent:{bar:()=>selB(1)+selM()+selY()+`<label>بحث<input id="fq" data-s="q" value="${h(S.q)}" placeholder="اسم أو رقم وحدة"></label>`+seg('f',[['all','الكل'],['no','لم يُحصّل'],['own','لم يُحوّل']])+'<span class="sp"></span>'+btn('تنزيل إكسل','excelRent',{},''),draw(){
-  const open=needOpen(S.m);if(open)return open;const all=S.b==='all',bs=all?bids():[S.b],t=sum(bs,[S.m]);
+  const all=S.b==='all',open=needOpen(S.m,all?bids():[S.b]);if(open)return open;const bs=all?bids():[S.b],t=sum(bs,[S.m]);
   const list=bs.flatMap(b=>rentRows(b).map(x=>[b,...x])).filter(([b,u,r,c])=>(S.f==='all'?!all||c.rem||S.q:S.f==='no'?c.rem:c.own>0)&&(!S.q||[uno(b,u),r.t,r.o,bname(b)].join(' ').includes(S.q)));
   const K=`<div class="kpi">${kpi('المستحق',kd(t.due))}${kpi('المحصل',kd(t.paid))}${kpi('المتبقي',kd(t.rem),t.rem?'hot':'')}${kpi('المحول للملاك',kd(t.out))}${kpi('عمولة',kd(t.com))}${kpi('صيانة شهرية وماء',kd(t.mnt+t.wat))}</div>`;
   const add=all?'':`<p class="mut sm">لإضافة تحصيل لوحدة غير موجودة في الكشف، اضغط شباكها في الرسم.</p>`;
