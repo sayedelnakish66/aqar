@@ -130,3 +130,6 @@ a.btn{border:1px solid var(--line);border-radius:8px;padding:8px 14px;color:var(
 @media print{.ecb{display:none}}
 .acb{margin-bottom:20px;display:grid;gap:8px}.acb .ecb{margin:0}.acb .ecb>span{min-width:7em}
 @media print{.acb{display:none}}
+.ax{display:inline-flex;align-items:center;gap:9px;color:inherit}td .lnk.ax{text-decoration:none}.ax::before{content:"\25C0";flex:none;display:grid;place-items:center;width:28px;height:28px;border:1px solid var(--line);border-radius:7px;font:11px/1 Arial,sans-serif;color:var(--hot)}.ax[aria-expanded=true]::before{content:"\25BC";background:var(--hotbg);border-color:var(--hotbg);color:#fff}
+tr.sub>td{padding:6px 18px 22px;background:var(--panel);border-inline-start:3px solid var(--hot)}.sub p{margin:4px 0}.sub td:first-child{min-width:0}
+@media(max-width:700px){tr.sub>td{padding-inline:8px}}@media print{.ax::before{display:none}}

@@ -18,7 +18,7 @@ const TABS=[['home','الرئيسية'],['rent','تحصيل الإيجار'],['s
 
 // ---------- الحالة ----------
 let S={b:'all',m:today().slice(0,7),y:+today().slice(0,4),per:'m',rep:'income',q:'',f:'all',own:''},tab='home',db=null,dl=null,ready=0,cur=null;
-try{Object.assign(S,JSON.parse(localStorage.aqar||'{}'),{q:'',ec:[],ac:[]})}catch{}
+try{Object.assign(S,JSON.parse(localStorage.aqar||'{}'),{q:'',ec:[],ac:[],ax:[]})}catch{}
 const keep=()=>{try{localStorage.aqar=JSON.stringify(S)}catch{}};
 const ym=()=>Array.from({length:12},(_,i)=>`${S.y}-${p2(i+1)}`);
 const tok=()=>{let a=S.from||S.m+'-01',z=S.to||mend(S.m);if(a>z)[a,z]=[z,a];return rtok(a,z,S.rb||'d')};
@@ -82,10 +82,10 @@ const soVal=(v,num)=>{if(typeof v==='number')return v;v=String(v??'').trim();
 const soCmp=(a,b,d)=>a===null||b===null?(a===null)-(b===null):d*(typeof a!==typeof b?(typeof a==='number'?-1:1):typeof a==='number'?a-b:coll.compare(a,b));
 const soKey=t=>[tab,tab==='contracts'?S.cv||'':tab==='reports'?S.rep:'',...[...t.tHead.rows[0].cells].map(x=>x.textContent)].join('|');
 const soText=td=>{const x=td.cloneNode(true);x.querySelectorAll('small').forEach(e=>e.remove());return x.textContent};
-function soApply(t){if(!t.tHead?.querySelector('.so'))return;const o=SRT[soKey(t)],B=t.tBodies[0],R=[...B.rows];R.forEach((r,i)=>r._i??=i);let c=-1;
+function soApply(t){if(!t.tHead?.querySelector('.so'))return;const o=SRT[soKey(t)],B=t.tBodies[0],R=[...B.rows].filter(r=>r.className!=='sub');R.forEach((r,i)=>{r._i??=i;r._s=r.nextElementSibling?.className==='sub'?r.nextElementSibling:null});let c=-1;
   [...t.tHead.rows[0].cells].forEach((x,i)=>{const b=x.querySelector('.so');if(!b)return;const on=o?.c===x.textContent;if(on)c=i;b.dataset.d=on?o.d:0;on?x.setAttribute('aria-sort',o.d>0?'ascending':'descending'):x.removeAttribute('aria-sort')});
   if(c>=0){const n=t.tHead.rows[0].cells[c].classList.contains('n');R.forEach(r=>r._v=soVal(soText(r.cells[c]),n));R.sort((x,y)=>soCmp(x._v,y._v,o.d)||x._i-y._i)}else R.sort((x,y)=>x._i-y._i);
-  B.append(...R)}
+  B.append(...R.flatMap(r=>r._s?[r,r._s]:[r]))}
 const soAll=()=>document.querySelectorAll('#view table,#dlg table').forEach(soApply);
 // التنزيل بنفس ترتيب الشاشة
 const soSheets=l=>{const t=view.querySelector('table'),o=t&&t.tHead.querySelector('.so')&&SRT[soKey(t)];if(!o||!l.length)return l;const [n,x]=l[0],hs=x.head.map(a=>[].concat(a)[0]);let c=hs.indexOf(o.c);if(c<0)c=hs.indexOf({'المستأجر والمالك':'المستأجر','عمولة':'العمولة'}[o.c]);
@@ -95,7 +95,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('.so');if(!b)retu
   const t=b.closest('table'),k=soKey(t);SRT[k]=soNext(SRT[k],b.closest('th').textContent);soAll()});
 // جدول: الرأس [نص، رقم؟]، والخلايا HTML جاهز
 const tbl=(head,rows,foot,cls='stack')=>{const H=head.map(x=>Array.isArray(x)?x:[x]);const tr=(r,c='')=>`<tr${c}>${r.map((x,i)=>`<td data-l="${h(H[i]?.[0])}"${H[i]?.[1]?` class="${H[i][1]}"`:''}>${x??''}</td>`).join('')}</tr>`;
-  const so=rows.length>1&&!rows.some(r=>r.cls);return`<div class="scroll"><table class="${cls}"><thead><tr>${H.map(x=>`<th${x[1]?` class="${x[1]}"`:''}>${so&&x[0]?soBtn(x[0]):h(x[0])}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>r.go?tr(r.c,` class="${r.cls??'go'}" ${r.go}`):tr(r)).join('')}</tbody>${foot?`<tfoot>${tr(foot)}</tfoot>`:''}</table></div>`};
+  const so=rows.length>1&&!rows.some(r=>r.cls);return`<div class="scroll"><table class="${cls}"><thead><tr>${H.map(x=>`<th${x[1]?` class="${x[1]}"`:''}>${so&&x[0]?soBtn(x[0]):h(x[0])}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>r.go?tr(r.c,` class="${r.cls??'go'}" ${r.go}`)+(r.sub?`<tr class="sub"><td colspan="${H.length}">${r.sub}</td></tr>`:''):tr(r)).join('')}</tbody>${foot?`<tfoot>${tr(foot)}</tfoot>`:''}</table></div>`};
 const at=(a,o={})=>`data-a="${a}" `+Object.entries(o).map(([k,v])=>`data-${k}="${h(v)}"`).join(' ');
 const btn=(t,a,o,c='s')=>`<button type="button" class="${c}" ${at(a,o)}>${t}</button>`;
 
@@ -149,6 +149,7 @@ const A={
   set:({k,v})=>{S[k]=v;keep();draw()},
   per:({v})=>{if(v==='r'&&S.per!=='r'){S.from=S.per==='y'||['annual'].includes(tab)?S.y+'-01-01':S.m+'-01';S.to=S.per==='y'||['annual'].includes(tab)?S.y+'-12-31':mend(S.m)}S.per=v;keep();draw()},
   goB:({b,to})=>{S.b=b;S.q='';S.f='all';keep();location.hash=to||'rent'},
+  acx:({k})=>{S.ax=S.ax.includes(k)?S.ax.filter(x=>x!==k):[...S.ax,k];keep();body();snap();view.querySelector(`.ax[data-k="${CSS.escape(k)}"]`)?.focus({preventScroll:true})},
   ac:({k})=>{const G=k.length===1?acOrd(acLast).find(x=>x[0]===k)[2]:null;
     S.ac=!k?[]:G?G.every(x=>S.ac.includes(x))?S.ac.filter(x=>!G.includes(x)):[...new Set([...S.ac,...G])]:S.ac.includes(k)?S.ac.filter(x=>x!==k):[...S.ac,k];
     keep();body();snap();view.querySelector(`.acb [data-k="${CSS.escape(k)}"]`)?.focus()},
@@ -322,7 +323,7 @@ const xl0=xl;
 A.xPage=()=>{const xl=(n,l)=>xl0(n,soSheets(l));const X=xctx(),all=S.b==='all',bs=all?bids():[S.b],who=all?'كل العمارات':bname(S.b),name=n=>`${n} - ${who} - ${pLab()}`;
   if(tab==='options')return A.backup();
   if(tab==='scan'){const {N:Q}=scPlan(SC.items);return xl('مسودة الدفتر '+today(),SC.items.length?[['مسودة الدفتر',{title:'بنود مقروءة من الدفتر',head:['النوع','العمارة','الشهر','الوحدة','البيان',['المبلغ',N],'التاريخ','ملاحظات'],rows:SC.items.map(x=>[SK[x.k]||'',x.b?bname(x.b):'',/^\d{4}-\d\d$/.test(x.m)?mname(x.m):'',UK.has(x.k)?(x.u&&uno(x.b,x.u))||x.no||'':'',x.s||x.who||CAT[x.cat]||'',r3(x.a),x.d||'',Q[x.id].map(z=>z[0]).join('، ')])}]]:[])}
-  if(tab==='reports'){const r=REP[S.rep]();return xl(r.title,r.rows.length?[[r.title,r]]:[])}
+  if(tab==='reports'){const r=REP[S.rep]();return xl(r.title,r.rows.length?[[r.title,r],...(r.subs?r.ks.filter(k=>r.subs[k]?.rows.length).map(k=>[acName(k),r.subs[k]]):[])]:[])}
   if(tab==='home'){const a=[...bids(),'office'],row=(n,c)=>[n,c.rev||0,c.exp||0,c.net||0,c.rem||0],hd=[['الإيرادات',N],['المصروفات',N],['الصافي',N],['لم يُحصّل',N]],R=a.map(b=>[...row(bname(b),sum([b],period())),balance(b).cash]),Mm=pieces().map(m=>row(plab(m),sum(a,[m])));
     return xl('نتيجة النشاط - '+pLab(),[['نتيجة العمارات',{title:'نتيجة نشاط العمارات · '+pLab(),head:['العمارة',...hd,['الرصيد الحالي',N]],rows:R,foot:foot(R,1)}],['حسب الشهور',{title:'الإيرادات والمصروفات · '+yLab(),head:['الشهر',...hd],rows:Mm,foot:foot(Mm,1)}]])}
   if(tab==='setup')return saveX('وحدات '+bname(S.b),E=>XLS.units(E,X,S.b));
@@ -458,7 +459,7 @@ reports:{bar:()=>{const R=S.rep,fin=FIN.includes(R),o=l=>l.map(([k,t])=>`<option
   +(fin||['result','costs','arrears'].includes(R)?selB(1,R!=='arrears'):'')+(R==='owner'?`<label>المالك<input id="fo" data-s="own" list="owners" value="${h(S.own)}" placeholder="اكتب أو اختر"><datalist id="owners">${[...new Set(bids().flatMap(b=>units(b).map(x=>x[1].o)).filter(Boolean))].sort().map(x=>`<option value="${h(x)}">`).join('')}</datalist></label>`:'')
   +(fin||R==='compare'?per(MY):['arrears','trust'].includes(R)?'':per(YY))+'<span class="sp"></span>'+(R==='owner'?btn('نسخ الكشف','copyOwner',{},''):'')+(self.FIREBASE_CONFIG?btn('طباعة','print',{},''):'')},
   draw(){const r=REP[S.rep](),c=x=>typeof x==='number'?(x?`<span class="${x<0?'hot':''}">${kd(x)}</span>`:'<span class="mut">-</span>'):/^\d{4}-\d\d-\d\d$/.test(x)?dt(x):h(x),K=r.kinds||{};
-    return(S.rep==='ledger'?acBar(acLast):ecBar())+`<div class="ph"><b>${h(title())}</b><span>${dt(today())}</span></div><h2>${h(r.title)}</h2>${r.note?`<p class="mut">${h(r.note)}</p>`:''}${r.rows.length?tbl(r.head,r.rows.map((x,i)=>({go:r.acts?.[i]||(K[i]?`data-k="${K[i]}"`:'data-k=""'),cls:r.acts?undefined:K[i]||'',c:x.map(c)})),r.foot?.map(c),r.kinds?'fin':'stack'):`<p class="empty">${h(r.none||'لا توجد بيانات.')}</p>`}${(r.after||[]).map(x=>`<p class="mut sm">${h(x)}</p>`).join('')}<div class="ph">${h(cfg().foot||'')}</div>`}},
+    return(S.rep==='ledger'?acBar(acLast):ecBar())+`<div class="ph"><b>${h(title())}</b><span>${dt(today())}</span></div><h2>${h(r.title)}</h2>${r.note?`<p class="mut">${h(r.note)}</p>`:''}${r.rows.length?tbl(r.head,r.rows.map((x,i)=>(r.ks?(k=>{const o=r.subs[k],w=x.map(c);w[0]=`<button type="button" class="lnk ax" aria-expanded="${!!o}" ${at('acx',{k})}>${w[0]}</button>`;return{go:at('acx',{k}),c:w,sub:o&&(o.rows.length?`<p class="mut sm">${h(o.note)}</p>`+tbl(o.head,o.rows.map(y=>y.map(c)),o.foot?.map(c),'fin'):'<p class="mut">لا توجد حركات في هذه الفترة.</p>')}})(r.ks[i]):{go:K[i]?`data-k="${K[i]}"`:'data-k=""',cls:K[i]||'',c:x.map(c)})),r.foot?.map(c),r.kinds?'fin':'stack'):`<p class="empty">${h(r.none||'لا توجد بيانات.')}</p>`}${(r.after||[]).map(x=>`<p class="mut sm">${h(x)}</p>`).join('')}<div class="ph">${h(cfg().foot||'')}</div>`}},
 
 setup:{bar:()=>selB(0)+btn('بيانات العمارة','bld',{id:S.b},'')+btn('لصق من إكسل','paste',{b:S.b},'')+btn('وحدة جديدة','unit',{b:S.b},'')+'<span class="sp"></span>'+btn('نسخة كاملة','exportAll',{},'')+btn('استيراد نسخة','importAll',{},'')+btn('عمارة جديدة','bld',{},'p'),draw(){
   const b=S.b,x=D.buildings[b];if(!x)return'<p class="empty">أضف أول عمارة.</p>';const N=xlNotes().filter(n=>n[1].b===b||!D.buildings[n[1].b]);
@@ -515,17 +516,19 @@ function acSums(L){const B=finB(),t={};const g=k=>t[k]??=[0,0,0];const op=openSu
 const acOrd=t=>ACG.map(([g,l])=>[g,l,[...(g==='r'?Object.keys(REV).map(k=>'r:'+k):g==='x'?Object.keys(ACX):Object.keys(t).filter(k=>k[0]==='e').sort((a,b)=>t[b][1]-t[a][1]))].filter(k=>t[k]?.some(x=>x)||S.ac.includes(k))]).map(([g,l,K])=>[g,l,[...K,...S.ac.filter(k=>k[0]===g&&!K.includes(k))]]);
 function acBar(t){const c=(k,l,on)=>`<button type="button" class="s${on?' p':''}" aria-pressed="${on}" ${at('ac',{k})}>${on&&k?'✓ ':''}${h(l)}</button>`;
   return`<div class="acb"><div class="chips ecb"><b>الحسابات</b>${c('','كل الحسابات',!S.ac.length)}</div>${acOrd(t).filter(x=>x[2].length).map(([g,l,K])=>`<div class="chips ecb" role="group" aria-label="${l}"><span class="mut">${l}</span>${K.length>1&&g!=='x'?c(g,'كل '+l,K.every(k=>S.ac.includes(k))):''}${K.map(k=>c(k,acName(k),S.ac.includes(k))).join('')}</div>`).join('')}</div>`}
+// حركات حساب واحد مع الرصيد بعد كل حركة
+function acRows(k,L,t){const s=acSide(k),all=S.b==='all',op=r3(s*(t[k]?.[0]||0)),M=L.filter(x=>x.k===k),P0=period()[0],B=x=>all?[x]:[];let bal=op;
+  const rows=op?[[isR(P0)?rget(P0).a:P0+'-01',...B(''),'رصيد سابق','','',op]]:[];for(const x of M){bal=r3(bal+s*(x.dr-x.cr));rows.push([x.d||mname(x.m),...B(bname(x.b)),x.t,x.dr||'',x.cr||'',bal])}
+  const f=q=>r3(M.reduce((a,x)=>a+x[q],0));return{title:`كشف حساب ${acName(k)} · ${who()} · ${pLab()}`,note:`عدد الحركات ${M.length}. الرصيد = ${s>0?'مدين ناقص دائن':'دائن ناقص مدين'}.`,
+    head:['التاريخ',...B('العمارة'),'البيان',['مدين',N],['دائن',N],['الرصيد',N]],rows,foot:rows.length?['الإجمالي',...B(''),'',f('dr'),f('cr'),bal]:null,kinds:{}}}
 let acLast={};
 const REP={
-  ledger(){const L=posts(finB(),period()),t=acLast=acSums(L),A0=S.ac,all=S.b==='all';
-    if(!A0.length){const K=acOrd(t).flatMap(([,l,ks])=>ks.map(k=>[k,l])),rows=K.map(([k,l])=>{const v=t[k],s=acSide(k);return[acName(k),l,r3(s*v[0]),v[1],v[2],r3(s*(v[0]+v[1]-v[2]))]});
-      return{title:`كشف الحسابات · ${who()} · ${pLab()}`,note:'اختر حساباً أو أكثر لعرض حركاته بالتفصيل.',none:'لا توجد حركات في هذه الفترة.',head:['الحساب','المجموعة',['رصيد سابق',N],['مدين',N],['دائن',N],['الرصيد',N]],rows,foot:rows.length?['الإجمالي','','',r3(rows.reduce((s,r)=>s+r[3],0)),r3(rows.reduce((s,r)=>s+r[4],0)),'']:null,kinds:{},acts:K.map(x=>at('ac',{k:x[0]}))}}
-    const s=A0.every(k=>acSide(k)<0)?-1:1,many=A0.length>1,op=r3(s*A0.reduce((x,k)=>x+(t[k]?.[0]||0),0)),M=L.filter(x=>A0.includes(x.k)),mid=(b,k)=>[...(all?[b]:[]),...(many?[k]:[])];
-    let bal=op;const P0=period()[0],rows=op?[[isR(P0)?rget(P0).a:P0+'-01',...mid('',''),'رصيد سابق','','',op]]:[];
-    for(const x of M){bal=r3(bal+s*(x.dr-x.cr));rows.push([x.d||mname(x.m),...mid(bname(x.b),acName(x.k)),x.t,x.dr||'',x.cr||'',bal])}
-    const dr=r3(M.reduce((q,x)=>q+x.dr,0)),cr=r3(M.reduce((q,x)=>q+x.cr,0)),nm=A0.map(acName);
-    return{title:`كشف حساب ${nm.length>2?nm.length+' حسابات':nm.join(' و')} · ${who()} · ${pLab()}`,note:`${nm.length>2?'الحسابات: '+nm.join('، ')+'. ':''}عدد الحركات ${M.length}. الرصيد = ${s>0?'مدين ناقص دائن':'دائن ناقص مدين'}.`,none:'لا توجد حركات على هذا الحساب في هذه الفترة.',
-      head:['التاريخ',...mid('العمارة','الحساب'),'البيان',['مدين',N],['دائن',N],['الرصيد',N]],rows,foot:rows.length?['الإجمالي',...mid('',''),'',dr,cr,bal]:null,kinds:{}}},
+  // إجمالي كل حساب في الفترة، وتفاصيله (subs) تُعرض عند الضغط على السهم
+  ledger(){const L=posts(finB(),period()),t=acLast=acSums(L),A0=S.ac,K=acOrd(t).flatMap(([,l,ks])=>ks.map(k=>[k,l])).filter(x=>!A0.length||A0.includes(x[0]));
+    const rows=K.map(([k,l])=>{const v=t[k]||[0,0,0],q=acSide(k);return[acName(k),l,r3(q*v[0]),v[1],v[2],r3(q*(v[0]+v[1]-v[2]))]}),same1=new Set(K.map(x=>acSide(x[0]))).size===1,tot=i=>r3(rows.reduce((q,r)=>q+r[i],0)),nm=K.map(x=>acName(x[0]));
+    const subs=Object.fromEntries(K.filter(x=>S.ax.includes(x[0])).map(([k])=>[k,acRows(k,L,t)]));
+    return{title:`${A0.length?'كشف حساب '+(nm.length>2?nm.length+' حسابات':nm.join(' و')):'كشف الحسابات'} · ${who()} · ${pLab()}`,note:'اضغط على السهم بجانب الحساب لعرض تفاصيل حركاته.',none:'لا توجد حركات في هذه الفترة.',
+      head:['الحساب','المجموعة',['رصيد سابق',N],['مدين',N],['دائن',N],['الرصيد',N]],rows,foot:rows.length>1?['الإجمالي','',same1?tot(2):'',tot(3),tot(4),same1?tot(5):'']:null,kinds:{},ks:K.map(x=>x[0]),subs}},
   income(){const C=cols(),T=C.map(c=>sum(c[1],c[2]));
     const g=k=>T.map(t=>t[k]||0),o=sheet(`قائمة الدخل · ${who()} · ${pLab()}`,C,S.per==='r'&&S.rb!=='m'?'الأساس النقدي: الإيراد والمصروف يُثبتان بتاريخ الدفع الفعلي.':'الأساس النقدي: الإيراد يُثبت في شهر تحصيله، والمصروف في الشهر الذي يخصه.');
     o.h('الإيرادات');for(const k in REV)o.add(REV[k],g(k));o.add('إجمالي الإيرادات',g('rev'),'tot');
