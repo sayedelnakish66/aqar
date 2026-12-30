@@ -128,3 +128,5 @@ a.btn{border:1px solid var(--line);border-radius:8px;padding:8px 14px;color:var(
 @media print{.so i,.ord{display:none}.so{min-height:0}}
 .ecb{align-items:center;margin-bottom:20px}
 @media print{.ecb{display:none}}
+.acb{margin-bottom:20px;display:grid;gap:8px}.acb .ecb{margin:0}.acb .ecb>span{min-width:7em}
+@media print{.acb{display:none}}
