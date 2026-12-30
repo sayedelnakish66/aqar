@@ -6,3 +6,5 @@
 #gate .lg label{gap:5px}.lg .pw{display:flex;gap:6px}.lg .pw input{flex:1}.lg .eye{flex:none;font-size:14px;padding:8px 10px}
 #gate .er,.er{margin:0;color:var(--hot);font-size:14px}.er:empty{display:none}
 .lg .alt{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px}.lg .alt button{border:0;padding:4px 0;min-height:36px;font-size:14px;color:var(--mut);text-decoration:underline;text-underline-offset:4px}
+dialog.usr{width:min(760px,calc(100vw - 20px));padding:20px}.usr form{display:grid;gap:14px;padding:0}.usr h3{margin-top:6px}.usr .al li{align-items:center}.usr .al li>span:first-child{flex:1;overflow-wrap:anywhere}.usr .al small{display:block;font-size:14px}.usr .al select{width:auto;min-height:40px}.usr .off{opacity:.6}.usr .chips{margin:0}.usr .bs label{border:1px solid var(--line);border-radius:8px;padding:0 12px}.usr .ft{display:flex;gap:8px;padding:0;margin-top:8px}.usr .call{margin-bottom:12px}
+.usr .ft{bottom:-20px;padding-block:10px 20px;margin-bottom:-20px}

@@ -16,7 +16,13 @@ else{
   firebase.initializeApp(cfg);const fs=firebase.firestore(),auth=firebase.auth();
   window.__cloudTest?.(fs,auth);
   fs.enablePersistence({synchronizeTabs:true}).catch(()=>{});
-  const db={collection:c=>({limit:n=>({onSnapshot:(f,g)=>fs.collection(c).limit(n).onSnapshot(f,e=>g(code(e)))})}),
+  // المستخدم المحدد بعمارات: استعلام لكل عمارة ثم دمج النتائج. والقسم الممنوع لا يُطلب من الخادم أصلاً
+  const readable=c=>{const P=window.PERM;if(!P)return true;const s=(...t)=>t.some(k=>(P.tabs[k]||'no')!=='no'),e=(...t)=>t.some(k=>P.tabs[k]==='edit');
+    return{months:s('home','rent','money','reports')||e('setup','contracts'),dues:s('home','rent','annual','reports')||e('setup'),contracts:s('contracts')}[c]??true};
+  const listen=(c,n,f,g)=>{const none=()=>setTimeout(()=>f({docs:[],empty:true,metadata:{fromCache:false}}),0),B=window.PERM?.b;if(!readable(c))return none();if(!B||c==='meta')return fs.collection(c).limit(n).onSnapshot(f,g);
+    const L=c==='buildings'?B.filter(b=>b!=='office'):B,R=new Map();if(!L.length)return none();
+    for(const b of L)(c==='buildings'?fs.doc('buildings/'+b):fs.collection(c).where('b','==',b).limit(n)).onSnapshot(s=>{R.set(b,s.docs?s:{docs:s.exists?[s]:[],metadata:s.metadata});if(R.size<L.length)return;const v=L.map(x=>R.get(x)),docs=v.flatMap(x=>x.docs);f({docs,empty:!docs.length,metadata:{fromCache:v.some(x=>x.metadata.fromCache)}})},g)};
+  const db={collection:c=>({limit:n=>({onSnapshot:(f,g)=>listen(c,n,f,e=>g(code(e)))})}),
     doc:p=>{const r=fs.doc(p);return{get:()=>r.get().catch(e=>{throw code(e)}),set:d=>write(r.set(d)),update:d=>write(r.set(trim(d),{merge:true})),delete:()=>write(r.delete())}}};
   // محتوى المرفقات: نص base64 مقسم على مستندات blobs/<الملف>_<رقم>، لأن حد المستند 1 ميجا. الخطة المجانية لا تشمل Storage
   const CH=9e5,ferr=e=>({ui:e.code==='permission-denied'?'رفض Firebase المرفقات: تأكد من نشر قواعد الحماية الجديدة، وأن صلاحيتك «يعدّل».':e.code==='resource-exhausted'?'وصلت لحد الاستخدام المجاني اليوم. حاول غداً.':e.ui||'تعذر الاتصال. حاول مرة أخرى.'});
@@ -76,26 +82,65 @@ else{
   auth.onAuthStateChanged(async u=>{
     if(!u)return login();
     const mail=u.email.toLowerCase();
-    let owner=false,member=true;
-    try{await fs.collection('buildings').limit(1).get()}catch(e){member=e.code!=='permission-denied'}
-    if(!member)return msg(`الحساب ${mail} غير مصرح له. اطلب من صاحب البرنامج إضافته.`,el('button',{textContent:'الدخول بحساب آخر',onclick:out}));
-    try{await fs.collection('access').limit(1).get();owner=true}catch{}
+    // سجل الصلاحيات access/<البريد>. مع القواعد القديمة لا يقدر المستخدم قراءته، فيبقى الفحص القديم
+    let owner=false,member=true,rec=null;const K='aqarPerm:'+mail,denied=e=>e.code==='permission-denied';
+    try{const s=await fs.doc('access/'+mail).get();rec=s.exists?s.data():null;if(!rec){try{await fs.collection('access').limit(1).get();owner=true}catch(e){member=!denied(e)}}else{try{await fs.collection('access').limit(1).get({source:'server'});owner=true}catch{}}
+      try{rec&&!owner?localStorage.setItem(K,JSON.stringify(rec)):localStorage.removeItem(K)}catch{}}
+    catch(e){if(denied(e)){try{await fs.collection('buildings').limit(1).get()}catch(x){member=!denied(x)}}else{try{rec=JSON.parse(localStorage.getItem(K)||'null')}catch{}}}
+    if(!member||rec?.off&&!owner)return msg(rec?.off?'حسابك موقوف مؤقتاً. تواصل مع صاحب البرنامج.':`الحساب ${mail} غير مصرح له. اطلب من صاحب البرنامج إضافته.`,el('button',{textContent:'الدخول بحساب آخر',onclick:out}));
+    window.PERM=owner||!rec?null:permOf(rec);
+    if(rec&&!owner){const was=JSON.stringify(permOf(rec))+!!rec.off;let go=false;
+      // أي تغيير من صاحب البرنامج يسري فوراً: تُحذف النسخة المحفوظة على الجهاز وتُفتح الصفحة من جديد
+      const re=async()=>{if(document.querySelector('dialog[open]'))return setTimeout(re,2000);await Promise.race([fs.waitForPendingWrites().catch(()=>{}),new Promise(r=>setTimeout(r,3000))]);try{localStorage.removeItem('aqarScan');await fs.terminate();await fs.clearPersistence()}catch{}location.reload()};
+      fs.doc('access/'+mail).onSnapshot(s=>{if(go||s.metadata.fromCache)return;if(!s.exists||JSON.stringify(permOf(s.data()))+!!s.data().off!==was){go=true;re()}},()=>{})}
     gate.hidden=true;gate.replaceChildren();
     const bar=el('div',{className:'acct'},el('span',{textContent:mail}));
-    if(owner)window.openUsers=()=>people(fs);
-    if(owner)bar.append(el('button',{className:'s',textContent:'المستخدمون',onclick:()=>people(fs)}));
+    if(owner)window.openUsers=()=>people(fs,mail);
+    if(owner)bar.append(el('button',{className:'s',textContent:'المستخدمون والصلاحيات',onclick:()=>people(fs,mail)}));
     const pw=el('button',{className:'s'+(hasPw(u)?'':' p'),textContent:hasPw(u)?'كلمة السر':'إنشاء كلمة سر',onclick:()=>setPw(()=>{pw.textContent='كلمة السر';pw.className='s'})});bar.append(pw);
     bar.append(el('button',{className:'s',textContent:'خروج',onclick:out}));
     document.querySelector('.acct')?.remove();document.querySelector('.top .wrap').prepend(bar);
     give(db);
   });
 }
-async function people(fs){
-  const d=el('dialog'),list=el('ul',{className:'al'}),m=el('input',{id:'pm',type:'email',dir:'ltr',required:true,placeholder:'name@gmail.com'}),r=el('select',{id:'pr'},el('option',{value:'edit',textContent:'يعدّل'}),el('option',{value:'view',textContent:'يشاهد فقط'}));
-  const load=async()=>{const s=await fs.collection('access').get();list.replaceChildren(...s.docs.map(x=>el('li',{},el('span',{textContent:`${x.id} (${x.data().role==='edit'?'يعدّل':'يشاهد فقط'})`}),el('button',{type:'button',className:'s x',textContent:'إزالة',onclick:async()=>{await x.ref.delete();load()}}))))};
-  const f=el('form',{method:'dialog',onsubmit:async e=>{e.preventDefault();try{await fs.doc('access/'+m.value.trim().toLowerCase()).set({role:r.value});m.value='';load()}catch{alert('تعذر الحفظ')}}},
-    el('h2',{textContent:'المستخدمون'}),el('p',{className:'mut',textContent:'أضف بريد جوجل لكل زميل وحدد صلاحيته. يدخل أول مرة بحساب جوجل، ثم يضغط «إنشاء كلمة سر» ويدخل بعدها باسم المستخدم وكلمة السر. صاحب البرنامج له كل الصلاحيات دائماً.'}),list,
-    el('label',{},'البريد',m),el('label',{},'الصلاحية',r),el('div',{className:'ft'},el('button',{className:'p',textContent:'إضافة'}),el('button',{type:'button',textContent:'إغلاق',onclick:()=>d.close()})));
-  d.append(f);d.onclose=()=>d.remove();document.body.append(d);d.showModal();load();
+// ---------- المستخدمون والصلاحيات (صاحب البرنامج فقط) ----------
+const SEC=[['home','الرئيسية (إجماليات كل العمارات المسموحة)',1],['rent','تحصيل الإيجار'],['annual','الصيانة السنوية'],['money','المصروفات'],['contracts','عقود التكييف والمصاعد والمطافي'],['reports','التقارير',1],['setup','العمارات والوحدات'],['options','الإعدادات']];
+const every=l=>Object.fromEntries(SEC.map(([k,,ro])=>[k,ro&&l==='edit'?'view':l]));
+const ROLE={full:['مدير: كل الصلاحيات',{tabs:every('edit'),x:true,del:true}],acct:['محاسب: يسجل ويعدّل بدون حذف أو إعدادات',{tabs:{...every('edit'),setup:'view',options:'no'},x:true,del:false}],coll:['محصّل: الإيجار والصيانة السنوية فقط',{tabs:{...every('no'),rent:'edit',annual:'edit'},x:false,del:false}],view:['مشاهد: يرى كل شيء ولا يعدّل',{tabs:every('view'),x:true,del:false}],custom:['مخصص',null]};
+// السجل ← صلاحيات. السجل القديم بدون tabs: role فقط
+const permOf=r=>r.tabs?{tabs:r.tabs,...(r.b?{b:r.b}:{}),x:!!r.x,del:!!r.del,all:false}:{tabs:every(r.role==='edit'?'edit':'view'),x:true,del:r.role==='edit',all:r.role==='edit'};
+const roleOf=r=>{const p=permOf(r);for(const k in ROLE){const q=ROLE[k][1];if(q&&q.x===p.x&&q.del===p.del&&SEC.every(([s])=>q.tabs[s]===(p.tabs[s]||'no')))return k}return'custom'};
+async function rulesText(mail){const t=await fetch('firestore.rules',{cache:'reload'}).then(r=>{if(!r.ok)throw 0;return r.text()});return t.replaceAll('OWNER_EMAIL',mail)}
+async function people(fs,mail){
+  const d=el('dialog',{className:'usr'}),box=el('div');d.append(box);d.onclose=()=>d.remove();document.body.append(d);d.showModal();
+  const btn=(t,f,c='s')=>el('button',{type:'button',className:c,textContent:t,onclick:f}),names=()=>[...bids().map(b=>[b,bname(b)]),['office',bname('office')]];
+  let v2=false;try{await fs.doc('rulesv/2').get({source:'server'});v2=true}catch(e){v2=e.code!=='permission-denied'?null:false}
+  const warn=()=>v2?'':el('div',{className:'call'},el('div',{},el('h3',{textContent:v2===null?'لا يوجد اتصال':'خطوة واحدة لتفعيل الصلاحيات التفصيلية'}),v2===null?'تحديد الصلاحيات يحتاج اتصالاً بالإنترنت.':'انسخ قواعد الحماية الجديدة، وافتح Firebase، والصقها مكان القديمة ثم اضغط Publish. قبلها يعمل «مدير» و«مشاهد» فقط.'),
+    ...(v2===null?[]:[el('div',{className:'chips'},btn('نسخ القواعد',async e=>{const b=e.target;try{await navigator.clipboard.writeText(await rulesText(mail));b.textContent='تم النسخ'}catch{alert('تعذر النسخ. حاول مرة أخرى.')}},'p'),el('a',{className:'btn',href:`https://console.firebase.google.com/project/${window.FIREBASE_CONFIG.projectId}/firestore/rules`,target:'_blank',rel:'noopener',textContent:'فتح Firebase'}),btn('نشرتها، تحقق الآن',()=>{d.close();people(fs,mail)},''))]));
+  const sum=r=>{const p=permOf(r),g=l=>SEC.filter(([k])=>p.tabs[k]===l).map(x=>x[1].replace(/ \(.*/,'')),e=g('edit'),v=g('view');return[e.length===6?'يعدّل كل الأقسام':e.length?'يعدّل: '+e.join('، '):'',v.length===8?'يشاهد كل الأقسام':v.length?'يشاهد: '+v.join('، '):'',p.b?'العمارات: '+(p.b.map(b=>bname(b)).join('، ')||'لا شيء'):'كل العمارات',p.x?'':'بدون تصدير',p.del?'':'بدون حذف'].filter(Boolean).join(' · ')};
+  const list=async()=>{box.replaceChildren(el('p',{className:'mut',textContent:'جاري التحميل…'}));let s;try{s=await fs.collection('access').get()}catch{box.replaceChildren(el('p',{textContent:'تعذر تحميل المستخدمين.'}),btn('إغلاق',()=>d.close()));return}
+    const ul=el('ul',{className:'al'},el('li',{},el('span',{},el('b',{textContent:'صاحب البرنامج'}),el('small',{className:'mut',textContent:mail+' · كل الصلاحيات دائماً'}))));
+    for(const x of s.docs){if(x.id===mail)continue;const r=x.data(),act=async p=>{try{await p;list()}catch{alert('تعذر الحفظ')}};
+      ul.append(el('li',{className:r.off?'off':''},el('span',{},el('b',{textContent:r.name||x.id}),el('span',{className:'mut',textContent:' '+(r.off?'موقوف':ROLE[roleOf(r)][0].split(':')[0])}),el('small',{className:'mut',textContent:(r.name?x.id+' · ':'')+sum(r)})),
+        el('span',{className:'chips'},btn('الصلاحيات',()=>edit(x.id,r)),...(v2?[btn(r.off?'تفعيل':'إيقاف',()=>act(x.ref.set({off:!r.off},{merge:true})))]:[]),btn('إزالة',()=>confirm(`إزالة ${r.name||x.id} من البرنامج؟`)&&act(x.ref.delete()),'s x'))))}
+    box.replaceChildren(el('h2',{textContent:'المستخدمون والصلاحيات'}),warn(),ul,el('p',{className:'mut sm',textContent:'أضف بريد جوجل لكل زميل. يدخل أول مرة بحساب جوجل، ثم يضغط «إنشاء كلمة سر» ويدخل بعدها باسم المستخدم وكلمة السر.'}),el('div',{className:'ft'},btn('مستخدم جديد',()=>edit(),'p'),btn('إغلاق',()=>d.close(),'')))};
+  const edit=(id,r={role:'view'})=>{
+    const p=permOf(r),opt=(v,t,o={})=>el('option',{value:v,textContent:t,...o}),m=el('input',{type:'email',dir:'ltr',required:true,placeholder:'name@gmail.com',value:id||'',disabled:!!id}),nm=el('input',{value:r.name||'',placeholder:'مثال: أحمد - محصّل'}),er=el('p',{className:'er'});er.setAttribute('role','alert');
+    const role=el('select',{},...Object.entries(ROLE).map(([k,x])=>opt(k,x[0],{disabled:!v2&&!['full','view'].includes(k)}))),T={};
+    const rows=SEC.map(([k,l,ro])=>{const s=T[k]=el('select',{},opt('no','لا يرى'),opt('view','يشاهد فقط'),...(ro?[]:[opt('edit','يشاهد ويعدّل')]));s.setAttribute('aria-label',l);s.onchange=sync;return el('li',{},el('span',{textContent:l}),s)});
+    const ck=(t,on)=>{const i=el('input',{type:'checkbox',checked:on});return[i,el('label',{className:'ck'},i,t)]},[x,xL]=ck('التصدير والطباعة (إكسل وPDF)',p.x),[del,delL]=ck('الحذف وإلغاء التحصيل',p.del),[ab,abL]=ck('كل العمارات والمكتب، وما يُضاف لاحقاً',!p.b);
+    const B=names().map(([b,n])=>[b,...ck(n,!p.b||p.b.includes(b))]),bl=el('div',{className:'chips bs'},...B.map(z=>z[2]));
+    const now=()=>({tabs:Object.fromEntries(SEC.map(([k])=>[k,T[k].value])),x:x.checked,del:del.checked}),put=q=>{for(const [k] of SEC)T[k].value=q.tabs[k]||'no';x.checked=q.x;del.checked=q.del};
+    function sync(){role.value=roleOf(now());bl.hidden=ab.checked}
+    put({...p,tabs:Object.fromEntries(SEC.map(([k,,ro])=>[k,ro&&p.tabs[k]==='edit'?'view':p.tabs[k]]))});x.onchange=del.onchange=ab.onchange=sync;sync();role.onchange=()=>{const q=ROLE[role.value][1];if(q)put(q)};
+    if(!v2)for(const e of[...Object.values(T),x,del,ab])e.disabled=true;
+    const f=el('form',{onsubmit:async e=>{e.preventDefault();const to=id||m.value.trim().toLowerCase(),q=now(),bs=B.filter(z=>z[1].checked).map(z=>z[0]);
+        if(to===mail){er.textContent='هذا حساب صاحب البرنامج، وله كل الصلاحيات.';return}if(!ab.checked&&!bs.length){er.textContent='اختر عمارة واحدة على الأقل.';return}if(SEC.every(([k])=>q.tabs[k]==='no')){er.textContent='اختر قسماً واحداً على الأقل، أو استخدم «إيقاف».';return}
+        const ro=roleOf(q),plain=ab.checked&&(ro==='full'||ro==='view'),doc={role:Object.values(q.tabs).includes('edit')?'edit':'view',...(nm.value.trim()?{name:nm.value.trim()}:{}),...(r.off?{off:true}:{}),...(plain?{}:{...q,...(ab.checked?{}:{b:bs})})};
+        try{if(!id&&(await fs.doc('access/'+to).get()).exists){er.textContent='هذا البريد مضاف من قبل.';return}await fs.doc('access/'+to).set(doc);list()}catch{er.textContent='تعذر الحفظ. تأكد من الاتصال.'}}},
+      el('h2',{textContent:id?'صلاحيات '+(r.name||id):'مستخدم جديد'}),v2?'':warn(),el('div',{className:'g'},el('label',{},'البريد',m),el('label',{},'الاسم (اختياري)',nm)),el('label',{},'الدور',role),
+      el('h3',{textContent:'الأقسام'}),el('ul',{className:'al'},...rows),el('h3',{textContent:'العمارات'}),abL,bl,el('h3',{textContent:'إجراءات'}),xL,delL,er,el('div',{className:'ft'},el('button',{className:'p',textContent:'حفظ'}),btn('رجوع',list,'')));
+    box.replaceChildren(f);d.scrollTop=0};
+  list();
 }
 }

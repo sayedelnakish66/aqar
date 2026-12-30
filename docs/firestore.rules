@@ -1,17 +1,70 @@
 rules_version = '2';
+// قواعد «شركة الراعي جروب العقارية» - إصدار 2: صلاحيات لكل مستخدم من access/<البريد>
+// tabs: الأقسام (no لا يرى، view يشاهد، edit يعدّل). b: العمارات المسموحة (غيابها = الكل). off: حساب موقوف.
+// من ليس له tabs يعمل بالدور القديم: role = edit يعدّل كل شيء، view يشاهد كل شيء.
 service cloud.firestore {
   match /databases/{db}/documents {
     function signed() { return request.auth != null && request.auth.token.email_verified == true; }
     function mail()   { return request.auth.token.email.lower(); }
     function owner()  { return signed() && mail() == 'OWNER_EMAIL'; }
     function entry()  { return /databases/$(db)/documents/access/$(mail()); }
-    function member() { return owner() || (signed() && exists(entry())); }
-    function editor() { return owner() || (signed() && exists(entry()) && get(entry()).data.role == 'edit'); }
-    match /access/{id} { allow read, write: if owner(); }
-    match /blobs/{id} { allow read, write: if editor(); }
-    match /{c}/{id} {
-      allow read:  if c in ['buildings','months','dues','contracts','meta'] && member();
-      allow write: if c in ['buildings','months','dues','contracts','meta'] && editor();
+    function acc()    { return get(entry()).data; }
+    function member() { return signed() && exists(entry()) && acc().get('off', false) == false; }
+    function level(t) { return 'tabs' in acc() ? acc().tabs.get(t, 'no') : acc().role; }
+    function sees(t)  { return level(t) == 'view' || level(t) == 'edit'; }
+    function edits(t) { return level(t) == 'edit'; }
+    function inB(b)   { return !('b' in acc()) || b in acc().b; }
+    function whole()  { return !('tabs' in acc()) && !('b' in acc()) && acc().role == 'edit'; }
+    function rowsW()  { return edits('rent') || edits('setup'); }
+    function txW()    { return edits('money') || edits('contracts'); }
+    function duesW()  { return edits('rent') || edits('annual') || edits('setup'); }
+    function monthsR() { return sees('home') || sees('rent') || sees('money') || sees('reports') || edits('setup') || edits('contracts'); }
+    function duesR()   { return sees('home') || sees('rent') || sees('annual') || sees('reports') || edits('setup'); }
+    function changed(f) { return request.resource.data.diff(resource.data).affectedKeys().hasAny([f]); }
+    function sameB()    { return request.resource.data.b == resource.data.b; }
+
+    match /access/{id} {
+      allow read, write: if owner();
+      allow get: if signed() && id == mail();
+    }
+    match /rulesv/{v} { allow get: if owner() && v == '2'; }
+
+    match /buildings/{id} {
+      allow read:   if owner() || (member() && inB(id));
+      allow create, update: if owner() || (member() && inB(id) && (edits('setup') || edits('options')));
+      allow delete: if owner() || (member() && whole());
+    }
+    match /months/{id} {
+      allow get:    if owner() || (member() && monthsR() && (resource == null || inB(resource.data.b)));
+      allow list:   if owner() || (member() && monthsR() && inB(resource.data.b));
+      allow create: if owner() || (member() && inB(request.resource.data.b) && (rowsW() || txW())
+                      && (rowsW() || request.resource.data.get('rows', {}).size() == 0)
+                      && (txW() || request.resource.data.get('tx', {}).size() == 0));
+      allow update: if owner() || (member() && inB(resource.data.b) && sameB() && (rowsW() || txW())
+                      && (rowsW() || !changed('rows')) && (txW() || !changed('tx')));
+      allow delete: if owner() || (member() && whole());
+    }
+    match /dues/{id} {
+      allow get:    if owner() || (member() && duesR() && (resource == null || inB(resource.data.b)));
+      allow list:   if owner() || (member() && duesR() && inB(resource.data.b));
+      allow create: if owner() || (member() && duesW() && inB(request.resource.data.b));
+      allow update: if owner() || (member() && duesW() && inB(resource.data.b) && sameB());
+      allow delete: if owner() || (member() && whole());
+    }
+    match /contracts/{id} {
+      allow get:    if owner() || (member() && sees('contracts') && (resource == null || inB(resource.data.b)));
+      allow list:   if owner() || (member() && sees('contracts') && inB(resource.data.b));
+      allow create: if owner() || (member() && edits('contracts') && inB(request.resource.data.b));
+      allow update: if owner() || (member() && edits('contracts') && inB(resource.data.b) && inB(request.resource.data.b));
+      allow delete: if owner() || (member() && edits('contracts') && inB(resource.data.b) && (whole() || acc().get('del', false) == true));
+    }
+    match /meta/{id} {
+      allow read:  if owner() || member();
+      allow write: if owner() || (member() && (edits('options') || (id != 'settings' && edits('setup'))));
+    }
+    match /blobs/{id} {
+      allow get, create, update, delete: if owner() || (member() && (edits('contracts') || edits('setup')));
+      allow list: if owner() || (member() && whole());
     }
   }
 }
