@@ -319,6 +319,8 @@ const saveX=async(name,make)=>{const pdf=wantPdf;if(!dl)return toast('التنز
 const xctx=(P=period(),lab=pLab())=>({ownS,P,lab,uno,USE,CAT,dn,company:title(),phone:cfg().phone,foot:cfg().foot,open:b=>openSum([b])});
 const xl=(name,sheets)=>saveX(name,E=>XLS.tables(E,xctx(),sheets));
 const xl0=xl;
+// حذف الأعمدة الفارغة في كل الصفوف، وضبط الكشف على صفحة واحدة
+const slim=t=>{const K=t.head.map((_,i)=>i<2||t.rows.some(r=>r[i])),p=r=>r.filter((_,i)=>K[i]);return{...t,one:1,head:p(t.head),rows:t.rows.map(p),foot:t.foot&&p(t.foot)}};
 // «تنزيل إكسل»: ما هو معروض الآن بنفس العمارة والفترة والتصفية
 A.xPage=()=>{const xl=(n,l)=>xl0(n,soSheets(l));const X=xctx(),all=S.b==='all',bs=all?bids():[S.b],who=all?'كل العمارات':bname(S.b),name=n=>`${n} - ${who} - ${pLab()}`;
   if(tab==='options')return A.backup();
@@ -339,7 +341,7 @@ A.xPage=()=>{const xl=(n,l)=>xl0(n,soSheets(l));const X=xctx(),all=S.b==='all',b
   // التحصيل
   if(!S.q&&S.f==='all')return saveX(name('تحصيل الإيجار'),E=>XLS.rent(E,X,bs));
   const rows=rentList(bs).map(([b,u,r,c,m])=>[bname(b),uno(b,u),mname(m),r.o||'',r.t||'',c.due,c.paid,r.pd||'',c.rem,c.com,r3(c.mnt+c.wat),c.pay,c.out,r.n||'']);
-  xl(name(S.f==='no'?'لم يُحصّل':S.f==='own'?'لم يُحوّل':'بحث'),rows.length?[['كشف التحصيل',{title:(S.f==='no'?'وحدات لم تُحصّل بالكامل':S.f==='own'?'مبالغ لم تُحوّل للملاك':'نتيجة البحث')+' · '+pLab(),head:['العمارة','الوحدة','الشهر','المالك','المستأجر',['المستحق',N],['المحصل',N],'تاريخ التحصيل',['المتبقي',N],['العمولة',N],['صيانة وماء',N],['صافي المالك',N],['المحول',N],'ملاحظات'],rows,foot:foot(rows,5).map((x,i)=>i===7||i===13?'':x)}]]:[])};
+  xl(name(S.f==='no'?'لم يُحصّل':S.f==='own'?'لم يُحوّل':'بحث'),rows.length?[['كشف التحصيل',slim({title:(S.f==='no'?'وحدات لم تُحصّل بالكامل':S.f==='own'?'مبالغ لم تُحوّل للملاك':'نتيجة البحث')+' · '+pLab(),head:['العمارة','الوحدة','الشهر','المالك','المستأجر',['المستحق',N],['المحصل',N],'تاريخ التحصيل',['المتبقي',N],['العمولة',N],['صيانة وماء',N],['صافي المالك',N],['المحول',N],'ملاحظات'],rows,foot:foot(rows,5).map((x,i)=>i===7||i===13?'':x)})]]:[])};
 // «ملف إكسل كامل»: نفس تقسيم ملفات العمل، ورقة لكل شهر ثم المصروفات والإيرادات ونتيجة النشاط والصيانة
 // نفس محتوى «تنزيل إكسل» كملف PDF جاهز للطباعة
 A.pPage=()=>{wantPdf=true;try{A.xPage()}finally{wantPdf=false}};

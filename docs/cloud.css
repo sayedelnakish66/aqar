@@ -2,3 +2,7 @@
 #gate h1{font-size:clamp(26px,7vw,36px);text-wrap:balance}#gate p{max-width:44ch;margin:0 0 14px;overflow-wrap:anywhere}
 .acct{flex:1 0 100%;display:flex;gap:10px;align-items:center;justify-content:end;font-size:14px;padding-bottom:4px}
 .acct span{overflow:hidden;text-overflow:ellipsis}
+#gate .lg{display:grid;gap:14px;width:min(360px,calc(100vw - 48px));background:var(--panel);border-radius:16px;padding:24px;text-align:start}
+#gate .lg label{gap:5px}.lg .pw{display:flex;gap:6px}.lg .pw input{flex:1}.lg .eye{flex:none;font-size:14px;padding:8px 10px}
+#gate .er,.er{margin:0;color:var(--hot);font-size:14px}.er:empty{display:none}
+.lg .alt{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px}.lg .alt button{border:0;padding:4px 0;min-height:36px;font-size:14px;color:var(--mut);text-decoration:underline;text-underline-offset:4px}

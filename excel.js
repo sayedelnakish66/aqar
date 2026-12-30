@@ -38,41 +38,34 @@ function headRow(ws,r,H,o={}){H.forEach((t,i)=>put(ws,r,i+1,t,{fill:C.head,b:1,s
 const zebra=i=>i%2?C.band:C.white;
 const sumf=(c,a,z,res)=>z<a?0:f(`SUM(${L(c)}${a}:${L(c)}${z})`,r3(res));
 
+// شكل كشوف «الصفحة الواحدة»: ألوان هادئة تطبع واضحة أبيض وأسود
+const Q={head:'FFD3E0E5',band:'FFF4F8F9',bar:'FFC3D4DB',ink:'FF1F3A46',line:'FF7D929B'};
+const hide0=v=>nf(v)+';-'+nf(v)+';;'; // الصفر يظهر خانة فارغة
+function line1(k,c,n,o={}){const t={style:'thin',color:{argb:Q.line}},m={style:'medium',color:{argb:Q.ink}};k.border={top:o.top?m:t,bottom:o.bot?m:t,right:c===1?m:t,left:c===n?m:t};return k}
+
 // ---------- كشف تحصيل الإيجار لشهر واحد ----------
 // يرجع مراجع خلايا الإيراد لتُستخدم في ورقة الإيرادات
-function month(wb,x,b,m,list,name,full=true){
-  const by={};for(const [u,r,c] of list)by[u]=[r,c];
-  const us=full?units(b).map(e=>e[0]):[];for(const u in by)if(!us.includes(u))us.push(u);
-  const any=k=>list.some(([,r,c])=>+r[k]||c[k]),mnt=any('mnt'),wat=any('wat');
-  const info=u=>unitAt(D.buildings[b]?.units?.[u]||{},m);
-  const T={},cols=[
-    ['no','مسلسل',9],['pd','تاريخ تحصيل\nالإيجار',14],['od','تاريخ تحويل\nالإيجار',14],['o','اسم المالك',28],['t','اسم المستأجر',36],['tp','رقم التليفون\nالمستأجر',14],
-    ['rent','الإيجار\nالشهري',11,1],...(mnt?[['mdue','الصيانة\n(الشهرية)',10,1]]:[]),['prev','الباقي من\n'+MO[+madd(m,-1).slice(5)-1],11,1],['due','إجمالي\nالإيجار\nالمستحق',12,1],['paid','المبلغ\nالمحصل',12,1],['rem','المتبقي بعد\nالتحصيل',11,1],['st','حالة السداد',17],
-    ['out','الخارج\n(للملاك)',12,1],['com','الإيراد\n(عمولة\nالتحصيل)',11,1],...(wat?[['wat','الإيراد\n(الماء)',10,1]]:[]),...(mnt?[['mnt','الإيراد\n(الصيانة)',10,1]]:[]),['n','ملاحظات',34]];
-  const n=cols.length,at={};cols.forEach((c,i)=>at[c[0]]=i+1);
-  const ws=addSheet(wb,name,{land:1,freeze:2});ws.columns=cols.map(c=>({width:c[2]}));
-  top(ws,n,`تحصيل إيجار ${bname(b)} - ${mname(m)}`,26);headRow(ws,2,cols.map(c=>c[1]));
-  let r=3,bi=0;
-  for(const u of us){
-    const z=info(u),[w,c]=by[u]||[],o={};let fill=C.grey;
-    if(w){
-      fill=zebra(bi++);const g=k=>L(at[k])+r,rent=+w.rent||0,md=+w.mnt||0,prev=+w.prev||0,k=rent?'rent':'mdue',notes=[w.n,x.ownS(D.buildings[b]?.units?.[u],m,w.o)];
-      Object.assign(o,{pd:c.paid?w.pd:'',od:c.out?w.od:'',o:w.o,t:w.t,tp:z.t===w.t?z.tp:'',rent:rent||'',mdue:md||'',prev:prev||'',paid:c.paid||0,out:c.out,com:c.com,wat:c.wat,mnt:c.mnt});
-      o.due=c.due&&r3(prev+(rent||md))===c.due&&at[k]?f(`${g(k)}+${g('prev')}`,c.due):c.due;
-      o.rem=r3(c.due-c.paid)===c.rem?f(`${g('due')}-${g('paid')}`,c.rem):c.rem;
-      o.st=c.due?f(`IF(${g('rem')}<=0,"تم السداد","لم يتم السداد")`,c.rem?'لم يتم السداد':'تم السداد'):'';
-      if(c.via)notes.push(`خصم صيانة سنوية ${c.via}`);if(c.own>0)notes.push(`باقٍ للمالك ${c.own}`);if(c.own<0)notes.push(`محول بالزيادة ${-c.own}`);
-      o.n=notes.filter(Boolean).join('، ');for(const s of['due','rem','paid','out','com','wat','mnt','prev'])T[s]=r3((T[s]||0)+(typeof o[s]==='object'?o[s].result:+o[s]||0));T.rent=r3((T.rent||0)+rent);T.mdue=r3((T.mdue||0)+md);
-      o.red=c.rem>0;
-    }else Object.assign(o,{o:z.o,t:z.use==='managed'?'':x.USE[z.use]||''});
-    o.no=x.uno(b,u);
-    cols.forEach(([k,,,num],i)=>put(ws,r,i+1,o[k]??'',{fill,sz:k==='no'?12:11,al:k==='o'||k==='t'||k==='n'?'right':'center',edge:edge(i+1,n),red:o.red&&(k==='rem'||k==='st')}));
-    ws.getRow(r).height=(o.n||'').length>38?32:21;r++;
-  }
-  const z=r-1,S={fill:C.bar,b:1,sz:14,top:1,bot:1};
-  cols.forEach(([k,,,num],i)=>put(ws,r,i+1,i===0?'الإجمالي':num?sumf(i+1,3,z,T[k]||0):'',{...S,edge:edge(i+1,n)}));ws.mergeCells(r,1,r,3);ws.getRow(r).height=36;
-  const rev=['com','wat','mnt'].filter(k=>at[k]);
-  if(rev.length>1){const a=at[rev[0]],e=at[rev[rev.length-1]];ws.mergeCells(r+1,a,r+1,e);for(let i=a;i<=e;i++)put(ws,r+1,i,i===a?f(`SUM(${L(a)}${r}:${L(e)}${r})`,r3(rev.reduce((s,k)=>s+(T[k]||0),0))):'',S);ws.getRow(r+1).height=24}
+// صفحة A4 واحدة: الأعمدة الفارغة لا تظهر، والوحدات التي لا يحصّلها المكتب لا تدخل الكشف، والاتجاه يُختار ليكون الخط أكبر
+function month(wb,x,b,m,list,name){
+  const ord=units(b).map(e=>e[0]),R=[...list].sort((p,q)=>(ord.indexOf(p[0])+1||999)-(ord.indexOf(q[0])+1||999)).map(([u,w,c])=>{
+    const notes=[w.n,x.ownS(D.buildings[b]?.units?.[u],m,w.o)];if(c.via)notes.push(`خصم صيانة سنوية ${c.via}`);if(c.own>0)notes.push(`باقٍ للمالك ${c.own}`);if(c.own<0)notes.push(`محول بالزيادة ${-c.own}`);
+    return{no:x.uno(b,u),t:w.t||'',o:w.o||'',cur:+w.rent||+w.mnt||0,prev:+w.prev||0,due:c.due,paid:c.paid,pd:c.paid?w.pd||'':'',rem:c.rem,com:c.com,wat:c.wat,mnt:c.mnt,out:c.out,od:c.out?w.od||'':'',n:notes.filter(Boolean).join('، ')}});
+  const any=k=>R.some(r=>r[k]),prev=any('prev');
+  const cols=[['no','الوحدة',8],['t','المستأجر',25],['o','المالك',23],...(prev?[['cur','إيجار\nالشهر',8.5,1],['prev','باقي\n'+MO[+madd(m,-1).slice(5)-1],8.5,1]]:[]),['due','المستحق',10,1],['paid','المحصل',10,1],['pd','تاريخ\nالتحصيل',11.5],['rem','المتبقي',9.5,1],['com','عمولة',7.5,1],...(any('wat')?[['wat','الماء',7,1]]:[]),...(any('mnt')?[['mnt','صيانة',7.5,1]]:[]),['out','المحول\nللمالك',9.5,1],['od','تاريخ\nالتحويل',11.5],...(any('n')?[['n','ملاحظات',22]]:[])];
+  const n=cols.length,at={};cols.forEach((c,i)=>at[c[0]]=i+1);const wd=k=>cols[at[k]-1]?.[2]||99,rev=['com','wat','mnt'].filter(k=>at[k]);
+  const lines=r=>Math.max(1,...['t','o','n'].map(k=>Math.ceil(((r[k]||'').length+.4*((r[k]||'').match(/[A-Z]/g)||[]).length)/(wd(k)*(k==='n'?1.05:.95))))),two=R.map(lines),W=cols.reduce((a,c)=>a+c[2]*5.25+3.75,0),fixed=48+40+34+(rev.length>1?28:0),need=fixed+two.reduce((a,l)=>a+(l>1?6+15*l:22),0);
+  const land=Math.min(799/W,528/need)>=Math.min(552/W,775/need),room=(land?W*528/799:W*775/552)*.97,add=Math.max(0,Math.min(9,(room-need)/R.length));
+  const ws=addSheet(wb,name,{land,freeze:2});ws.pageSetup.fitToHeight=1;ws.columns=cols.map(c=>({width:c[2]}));
+  band(ws,1,n,`تحصيل إيجار ${bname(b)}  -  ${mname(m)}`,{fill:C.white,sz:22,b:1,h:48});for(let c=1;c<=n;c++)line1(ws.getCell(1,c),c,n,{top:1,bot:1});
+  cols.forEach((c,i)=>line1(put(ws,2,i+1,c[1],{fill:Q.head,b:1,sz:13}),i+1,n,{bot:1}));ws.getRow(2).height=40;
+  const T={};R.forEach((w,i)=>{const r=3+i,g=k=>L(at[k])+r;
+    cols.forEach(([k,,,num],c)=>{let v=w[k];if(num){T[k]=r3((T[k]||0)+(+v||0));if(k==='due'&&prev&&r3(w.cur+w.prev)===w.due)v=f(`${g('cur')}+${g('prev')}`,w.due);else if(k==='rem'&&r3(w.due-w.paid)===w.rem)v=f(`${g('due')}-${g('paid')}`,w.rem);else v=v||''}
+      const q=line1(put(ws,r,c+1,v??'',{fill:i%2?Q.band:C.white,sz:k==='n'?11:13,b:k==='no'||k==='paid'||k==='rem',al:'ton'.includes(k)&&k.length===1?'right':'center'}),c+1,n);if(num)q.numFmt=hide0(w[k]||0)});
+    ws.getRow(r).height=(two[i]>1?6+15*two[i]:22)+add});
+  const z=2+R.length,r=z+1,S={fill:Q.bar,b:1,sz:14},k1=cols.findIndex(c=>c[3]);
+  cols.forEach(([k,,,num],i)=>{const q=line1(put(ws,r,i+1,i===0?`الإجمالي (${R.length} وحدة)`:num?sumf(i+1,3,z,T[k]||0):'',S),i+1,n,{top:1,bot:1});if(num)q.numFmt=hide0(T[k]||0)});ws.mergeCells(r,1,r,k1);ws.getRow(r).height=34;
+  if(rev.length>1){for(let i=1;i<=n;i++)line1(put(ws,r+1,i,i===1?`إيراد المكتب (${rev.map(k=>({com:'عمولة',wat:'ماء',mnt:'صيانة'})[k]).join(' + ')})`:i===at.com?f(`SUM(${L(at.com)}${r}:${L(at[rev[rev.length-1]])}${r})`,r3(rev.reduce((a,k)=>a+(T[k]||0),0))):'',{fill:Q.head,b:1,sz:13}),i,n,{bot:1});
+    ws.mergeCells(r+1,1,r+1,at.com-1);ws.mergeCells(r+1,at.com,r+1,at[rev[rev.length-1]]);ws.mergeCells(r+1,at[rev[rev.length-1]]+1,r+1,n);ws.getRow(r+1).height=28}
   const ref={};for(const k of rev)ref[k]=`${q(ws.name)}!${L(at[k])}${r}`;return{ws,ref};
 }
 
@@ -108,12 +101,11 @@ function result(wb,x,b,ms,label,rev,exp){
 const paysOf=(r,ac)=>ents(r.pays).map(e=>e[1]).filter(p=>(p.k==='ac')===ac);
 // كشف الصيانة المختصر: صفحة A4 واحدة لكل عمارة، ألوان هادئة تطبع واضحة أبيض وأسود. من لم يدفع خانة المحصل عنده فارغة.
 // src = ورقة التحصيلات التفصيلية إن وُجدت، فتُربط بها المبالغ
-const Q={head:'FFD3E0E5',band:'FFF4F8F9',bar:'FFC3D4DB',ink:'FF1F3A46',line:'FF7D929B'};
 function dueSheet(wb,x,b,y,rows,ac,name,src){
   const R=src?rows:rows.filter(([,,r])=>ac?+r.ac||paysOf(r,true).length:+r.due||paysOf(r,false).length);if(!R.length)return;
   const H=[['مسلسل',9],['تاريخ\nالاستحقاق',13],['تاريخ\nالسداد',14],['اسم المالك',29],['رقم التليفون',13],['قيمة\nالصيانة',11],['المبلغ المحصل',17],['المتبقي',11],['ملاحظات',42]],n=H.length,N0=R.length,z=2+N0;
   const ws=addSheet(wb,name,{freeze:2});ws.pageSetup.fitToHeight=1;ws.columns=H.map(h=>({width:h[1]}));
-  const hide=v=>nf(v)+';-'+nf(v)+';;',style=(k,c,o={})=>{const t={style:'thin',color:{argb:Q.line}},m={style:'medium',color:{argb:Q.ink}};k.border={top:o.top?m:t,bottom:o.bot?m:t,right:c===n?t:t,left:t};if(c===1)k.border={...k.border,right:m};if(c===n)k.border={...k.border,left:m};return k};
+  const hide=hide0,style=(k,c,o)=>line1(k,c,n,o);
   // ارتفاع الصف يُحسب ليملأ الجدول الصفحة بدون أن يتجاوزها
   const lines=([,z,d])=>Math.max(Math.ceil((z.o||'').length/27),Math.ceil((d.n||'').length/42),1),two=R.filter(r=>lines(r)>1).length;
   const page=H.reduce((a,h)=>a+h[1]*5.25+3.75,0)*1.38-50-42-36,h1=Math.max(22,Math.min(32,(page-two*10)/N0));
@@ -160,7 +152,7 @@ const contractsIn=(b,P)=>ents(D.contracts).map(e=>e[1]).sort((x,y)=>TO.indexOf(x
 
 // ---------- جدول عام لأي تقرير ----------
 function table(wb,x,name,t){
-  const H=t.head.map(a=>Array.isArray(a)?a:[a]),n=H.length,K=t.kinds||{},ws=addSheet(wb,name,{land:n>6,freeze:2});
+  const H=t.head.map(a=>Array.isArray(a)?a:[a]),n=H.length,K=t.kinds||{},ws=addSheet(wb,name,{land:n>6,freeze:2});if(t.one&&t.rows.length<=45)ws.pageSetup.fitToHeight=1;
   const len=v=>v&&v.formula?8:isDay(v)?10:typeof v==='number'?nf(v).length+3:String(v??'').length;
   ws.columns=H.map((a,i)=>({width:Math.min(46,Math.max(i&&a[1]?12:10,a[0].length+3,...t.rows.slice(0,400).map(r=>len(r[i])*1.05+3)))}));
   top(ws,n,t.title||name,n<4?16:20);headRow(ws,2,H.map(a=>a[0]),{h:32});let r=3,bi=0,run=3;
