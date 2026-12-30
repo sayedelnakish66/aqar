@@ -123,7 +123,7 @@ const A={
   set:({k,v})=>{S[k]=v;keep();draw()},
   per:({v})=>{if(v==='r'&&S.per!=='r'){S.from=S.per==='y'||['annual'].includes(tab)?S.y+'-01-01':S.m+'-01';S.to=S.per==='y'||['annual'].includes(tab)?S.y+'-12-31':mend(S.m)}S.per=v;keep();draw()},
   goB:({b,to})=>{S.b=b;S.q='';S.f='all';keep();location.hash=to||'rent'},
-  goCon:({ct})=>{S.b='all';S.ct=ct;keep();location.hash='contracts'},
+  goCon:({ct})=>{S.b='all';S.ct=ct;S.cv='';keep();location.hash='contracts'},
   goM:({m})=>{S.m=m;S.per='m';keep();draw()},
   goto:({to,rep})=>{if(rep){S.rep=rep;S.b='all';S.per='y'}keep();if(tab===to)draw();else location.hash=to},
   openMonth:async({m})=>{
@@ -292,6 +292,8 @@ A.xPage=()=>{const X=xctx(),all=S.b==='all',bs=all?bids():[S.b],who=all?'كل ا
   if(tab==='home'){const a=[...bids(),'office'],row=(n,c)=>[n,c.rev||0,c.exp||0,c.net||0,c.rem||0],hd=[['الإيرادات',N],['المصروفات',N],['الصافي',N],['لم يُحصّل',N]],R=a.map(b=>[...row(bname(b),sum([b],period())),balance(b).cash]),Mm=pieces().map(m=>row(plab(m),sum(a,[m])));
     return xl('نتيجة النشاط - '+pLab(),[['نتيجة العمارات',{title:'نتيجة نشاط العمارات · '+pLab(),head:['العمارة',...hd,['الرصيد الحالي',N]],rows:R,foot:foot(R,1)}],['حسب الشهور',{title:'الإيرادات والمصروفات · '+yLab(),head:['الشهر',...hd],rows:Mm,foot:foot(Mm,1)}]])}
   if(tab==='setup')return saveX('وحدات '+bname(S.b),E=>XLS.units(E,X,S.b));
+  if(tab==='contracts'&&S.cv==='next'){const L=conNext(),d=cdNow(conNext0()),t=['الدفعات القادمة',ctOn()?CT.find(x=>x[0]===S.ct)[1]:'',who,d==='all'?'':CD.find(x=>x[0]===d)?.[1]||dn(d)].filter(Boolean),rows=L.map(x=>[bname(x.c.b),ctName(x.c),x.c.v||'',x.fire?'بدون دفعات':x.no,x.on||'غير محدد',x.fire?'':x.a,conSt(x)]);
+    return xl(t.join(' - '),rows.length?[['الدفعات القادمة',{title:t.join(' · '),head:['العمارة','النوع','الشركة','الدفعة','تاريخ الاستحقاق',['المبلغ',N],'الحالة'],rows,foot:['الإجمالي','','','','',r3(L.reduce((s,x)=>s+(x.a||0),0)),'']}]]:[])}
   if(tab==='contracts')return saveX((ctOn()?'عقود '+CT.find(x=>x[0]===S.ct)[1]:CONS)+' - '+who,E=>XLS.contracts(E,X,bs,ctOn()?S.ct:''));
   if(tab==='annual'){const L=dueList(bs).filter(x=>{const s=dueSum(x[3]);return S.f!=='no'||s.rem||s.arem}),y=yLab();return saveX(`الصيانة السنوية - ${who} - ${y}`,E=>XLS.annual(E,{...X,P:yper(),lab:String(y)},L))}
   if(tab==='money'){if(!all)return saveX(name('المصروفات والإيرادات'),E=>XLS.money(E,X,S.b));const L=txList([...bids(),'office']);
@@ -326,6 +328,16 @@ const xlNotes=()=>ents(D.meta).filter(([k])=>k.startsWith('import')).flatMap(([k
 const eDays=()=>+cfg().edays||60;
 // دفعات وعقود اقترب موعدها، الأقرب أولاً
 const ctOn=()=>CT.some(x=>x[0]===S.ct);
+// الدفعة القادمة لكل عقد: أقرب دفعة غير مسددة ولو تأخرت. المطافي بلا دفعات فيظهر تاريخ انتهاء العقد
+const conNext0=()=>{const o=[];for(const [id,c] of ents(D.contracts)){if(S.b!=='all'&&c.b!==S.b||ctOn()&&c.type!==S.ct)continue;
+  if(c.type==='fire'){if(!c.ren)o.push({id,c,fire:1,on:c.end||''});continue}
+  const I=insts(c),n=I.findIndex(e=>!e[1].d);if(n>=0)o.push({id,c,i:I[n][0],no:`${n+1} من ${I.length}`,on:I[n][1].due||'',a:+I[n][1].a||0})}
+  const B=bids();return o.sort((x,y)=>(x.on||'9')<(y.on||'9')?-1:(x.on||'9')>(y.on||'9')?1:B.indexOf(x.c.b)-B.indexOf(y.c.b))};
+const CD=[['all','كل المواعيد'],['late','متأخرة'],['30','خلال 30 يوماً'],['90','خلال 90 يوماً']];
+const cdNow=L=>CD.some(x=>x[0]===S.cd)||L.some(x=>x.on&&x.on===S.cd)?S.cd:'all';
+const conNext=()=>{const L=conNext0(),d=cdNow(L),T=today();return L.filter(x=>d==='all'||x.on&&(d==='late'?x.on<T:d==='30'||d==='90'?x.on>=T&&x.on<=addDays(+d):x.on===d))};
+const conSt=x=>{if(!x.on)return'الموعد غير محدد';const n=Math.round((Date.parse(x.on)-Date.parse(today()))/864e5);return x.fire?(n<0?'العقد منتهٍ':`انتهاء العقد، باقٍ ${n} يوم`):n<0?`متأخرة ${-n} يوم`:n?`باقٍ ${n} يوم`:'تستحق اليوم'};
+const ctName=c=>CT.find(x=>x[0]===c.type)?.[1]||'أخرى';
 const conAlerts=()=>{const s=addDays(+cfg().days||30),e=addDays(eDays()),o=[];for(const [id,c] of ents(D.contracts)){for(const [i,p] of insts(c))if(!p.d&&p.due&&p.due<=s)o.push({id,c,i,p,on:p.due});if(c.end&&!c.ren&&c.end<=e)o.push({id,c,end:1,on:c.end})}return o.sort((x,y)=>x.on<y.on?-1:1)};
 const kpi=(l,v,c='',n='')=>`<div class="${c}"><span>${l}</span><b class="${c.includes('wide')?'big':''}">${v}</b>${n?`<span>${n}</span>`:''}</div>`;
 const needOpen=(m,bs=bids())=>bs.some(b=>units(b).some(([,x])=>rowFromUnit(x)))&&!bs.some(b=>ents(D.months[mkey(b,m)]?.rows).length)?`<div class="call"><div><h3>${h(mname(m))} لم يُفتح بعد</h3>فتح الشهر يجهّز كشف التحصيل من بيانات الوحدات الحالية، لكل عمارة لم يُفتح لها.</div>${btn('افتح '+h(mname(m)),'openMonth',{m},'p')}</div>`:'';
@@ -377,7 +389,9 @@ money:{bar:()=>selB(1,1)+per(MY),draw(){
   <div class="two" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))"><section><header><h2>الحركات</h2><span class="mut">${L.length}</span></header>${L.length?tbl(['التاريخ','البيان',...(bs.length>1?['الحساب']:[]),['المبلغ','n'],['','act']],L.map(([x,m,id,k])=>[dt(k.d)||h(mname(m)),`${h(k.s||CAT[k.cat]||'')}<small>${k.k==='exp'?h(CAT[k.cat]||''):{inc:'إيراد',in:'وارد للخزينة',out:'صادر من الخزينة'}[k.k]}${S.per!=='m'?' · '+h(mname(m)):''}${k.n?' · '+h(k.n):''}</small>`,...(bs.length>1?[h(bname(x))]:[]),kd(k.k==='exp'||k.k==='out'?-k.a:k.a),btn('تعديل',k.ref?'delMove':'tx',{b:x,m,id})])):'<p class="empty">لا توجد حركات في هذه الفترة.</p>'}</section>
   <section><header><h2>المصروفات حسب النوع</h2></header>${cats.map(([k,v])=>`<div class="hb"><span>${h(CAT[k]||k)}</span><i style="width:${v/mx*100}%"></i><span class="n">${kd(v)}</span></div>`).join('')||'<p class="mut">لا توجد مصروفات.</p>'}</section></div>`}},
 
-contracts:{bar:()=>selB(1)+`<label>نوع العقد<select id="fct" data-s="ct">${opt([['all','كل العقود'],...CT],ctOn()?S.ct:'all')}</select></label>`+'<span class="sp"></span>'+btn('عقد جديد','contract',{},'p'),draw(){
+contracts:{bar:()=>selB(1)+`<label>نوع العقد<select id="fct" data-s="ct">${opt([['all','كل العقود'],...CT],ctOn()?S.ct:'all')}</select></label><label>العرض<select id="fcv" data-s="cv">${opt([['','تفاصيل العقود'],['next','الدفعة القادمة']],S.cv||'')}</select></label>`+(S.cv==='next'?(L=>`<label>موعد الاستحقاق<select id="fcd" data-s="cd">${opt([...CD,...[...new Set(L.map(x=>x.on).filter(Boolean))].map(d=>[d,dn(d)])],cdNow(L))}</select></label>`)(conNext0()):'')+'<span class="sp"></span>'+btn('عقد جديد','contract',{},'p'),draw(){
+  if(S.cv==='next'){const L=conNext(),T=today(),P=L.filter(x=>!x.fire);if(!L.length)return'<p class="empty">لا توجد دفعات قادمة بهذا الاختيار.</p>';
+    return tbl(['العمارة','النوع','الدفعة','تاريخ الاستحقاق',['المبلغ','n'],'الحالة',['','act']],L.map(x=>[`<b>${h(bname(x.c.b))}</b>`,`${h(ctName(x.c))}<small>${h(x.c.v||'')}</small>`,x.fire?'بدون دفعات':x.no,dt(x.on)||'<span class="mut">غير محدد</span>',x.fire?'':kd(x.a),`<span class="${x.on&&x.on<T?'hot':'mut'}">${conSt(x)}</span>`,x.fire?btn('تجديد','contract',{ren:x.id}):x.on?btn('سداد','payInst',{id:x.id,i:x.i}):btn('تحديد الموعد','contract',{id:x.id})]),P.length?['الإجمالي','','','',kd(P.reduce((s,x)=>s+x.a,0)),'','']:null)}
   const ob=bids(),ot=CT.map(x=>x[0]),L=ents(D.contracts).filter(([,c])=>(S.b==='all'||c.b===S.b)&&(!ctOn()||c.type===S.ct)).sort(([,x],[,y])=>ob.indexOf(x.b)-ob.indexOf(y.b)||ot.indexOf(x.type)-ot.indexOf(y.type)||((x.end||'')<(y.end||'')?1:-1)),T=today();if(!L.length)return ctOn()&&ents(D.contracts).length?'<p class="empty">لا توجد عقود من هذا النوع.</p>':'<p class="empty">أضف عقود صيانة المصاعد والتكييف، والبرنامج يقسّم الدفعات وينبهك قبل موعدها.</p>';
   const all=L.flatMap(([,c])=>insts(c).map(x=>x[1])),ta=all.reduce((s,p)=>s+p.a,0),tp=all.filter(p=>p.d).reduce((s,p)=>s+p.a,0);
   return(L.length>1?`<p class="mut">${L.length} عقد${all.length?`، الإجمالي ${kd(ta)}، المسدد ${kd(tp)}، المتبقي ${kd(ta-tp)}`:''}</p>`:'')+L.map(([id,c])=>{const I=insts(c),tt=I.reduce((s,x)=>s+x[1].a,0),pp=I.filter(x=>x[1].d).reduce((s,x)=>s+x[1].a,0);
