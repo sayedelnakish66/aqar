@@ -8,9 +8,9 @@ const MN=['يناير','فبراير','مارس','أبريل','مايو','يون
 const mname=m=>MN[+m.slice(5)-1]+' '+m.slice(0,4);
 const madd=(m,n)=>{const t=+m.slice(0,4)*12+ +m.slice(5)-1+n;return Math.floor(t/12)+'-'+String(t%12+1).padStart(2,'0')};
 // أنواع المصروفات الأساسية: [الاسم، زر سريع لِـ b عمارة / o مكتب]. الاسم والإخفاء والإضافة من صفحة الإعدادات (meta/settings.cats)
-const CAT={},CAT0={water:'تنكر الماء',guard:'معاش الحارس',elec:'كهرباء وماء',ac:'صيانة التكييف',lift:'صيانة المصاعد',repair:'تصليحات',cam:'كاميرات',gov:'بلدية ورسوم',misc:'نثريات',
+const CAT={},CAT0={water:'تنكر الماء',guard:'معاش الحارس',elec:'كهرباء وماء',ac:'صيانة التكييف',lift:'صيانة المصاعد',repair:'تصليحات',fire:'صيانة المطافي',cam:'كاميرات',gov:'بلدية ورسوم',misc:'نثريات',
   stat:'قرطاسية',sal:'معاشات المكتب',rentoff:'إيجار المكتب',tel:'هاتف وإنترنت',other:'أخرى'};
-const QUICK0={water:'b',guard:'b',elec:'b',ac:'b',lift:'b',repair:'b',misc:'bo',stat:'o',sal:'o',rentoff:'o',tel:'o'};
+const QUICK0={water:'b',guard:'b',elec:'b',ac:'b',lift:'b',fire:'b',repair:'b',misc:'bo',stat:'o',sal:'o',rentoff:'o',tel:'o'};
 const cfg=()=>D.meta.settings||{};
 const catInfo=()=>{const c=cfg().cats||{};return[...new Set([...Object.keys(CAT0),...Object.keys(c).filter(k=>c[k])])].map(k=>({k,n:c[k]?.n||CAT0[k]||k,off:!!c[k]?.off,q:c[k]?.q??QUICK0[k]??''}))};
 const REV={com:'عمولات التحصيل',mnt:'صيانة شهرية',ann:'صيانة سنوية',ac:'صيانة تكييف',wat:'الماء',inc:'إيرادات أخرى'};
@@ -95,6 +95,48 @@ const opening=b=>+(b==='office'?D.meta.settings?.open:D.buildings[b]?.open)||0;
 // الرصيد الحالي = الافتتاحي + كل المقبوض − كل المصروف والمحول للملاك
 function balance(b){const s=sum([b],allMonths());return{cash:r3(opening(b)+(s.cash||0)),own:s.own||0}}
 const units=b=>ents(D.buildings[b]?.units).sort((a,c)=>(a[1].i||0)-(c[1].i||0));
+// ---------- تاريخ الوحدة ----------
+// الحقول المسجلة على الوحدة هي الأحدث. كل تغيير يحفظ في x.h: من أي شهر يسري (from) وما كانت عليه القيم قبله (was)
+const HK=['use','o','ph','bd','t','tp','rent','com','mnt','wat'],HN=new Set(['rent','com','mnt','wat']);
+const same=(a,b)=>(a||'')===(b||'');
+function unitAt(x,m){
+  const L=ents(x?.h).filter(([,e])=>e.from>m).sort((a,b)=>a[1].from!==b[1].from?(a[1].from<b[1].from?1:-1):a[0]<b[0]?1:-1);
+  if(!L.length)return x;const o={...x};for(const [,e] of L)for(const [k,v] of ents(e.was))o[k]=v;return o;
+}
+// مالك الوحدة في شهر m منذ متى: تاريخ الشراء إن سُجل، وإلا شهر تغيير الاسم
+function since(x,m){const z=unitAt(x,m);if(!z?.o)return'';if(z.bd)return z.bd;return ents(x.h).filter(([,e])=>e.from<=m&&e.was?.o!=null).map(([,e])=>e.from).sort().pop()||''}
+// صفوف شهر جديد: بيانات الوحدة كما تسري فيه، وأسماء الشهر السابق ما لم يُسجل تغيير
+function openRows(b,m){
+  const rows={},p=D.months[mkey(b,madd(m,-1))]?.rows||{};
+  for(const [u,x] of units(b)){const w=rowFromUnit(unitAt(x,m));if(!w)continue;
+    for(const f of['t','o'])if(p[u]?.[f]&&!ents(x.h).some(([,e])=>e.from===m&&e.was?.[f]!=null))w[f]=p[u][f];rows[u]=w}
+  return rows;
+}
+// تغيير بيانات وحدة ابتداءً من شهر from (أو 'fix' = تصحيح اسم في كل الشهور). يرجع ما يُحفظ على الوحدة وعلى الشهور المفتوحة
+function changeUnit(b,u,old,n,from,id){
+  const fix=from==='fix',ko=!same(n.o,old.o),kt=!same(n.t,old.t),K=HK.filter(k=>!same(n[k],old[k])&&(!['ph','bd'].includes(k)||ko)&&(k!=='tp'||kt)),h={},months={};let kept=0;
+  if(K.length&&!fix){
+    const base=unitAt(old,madd(from,-1)),was={};for(const k of K)was[k]=base[k]??(HN.has(k)?0:'');
+    for(const [i,e] of ents(old.h))if(e.from>=from){const ks=ents(e.was).map(x=>x[0]);if(ks.every(k=>K.includes(k)))h[i]=null;else if(ks.some(k=>K.includes(k)))h[i]={was:Object.fromEntries(ks.filter(k=>K.includes(k)).map(k=>[k,null]))}}
+    h[id]={from,was};
+  }
+  if(fix)for(const [i,e] of ents(old.h)){const w={};for(const f of['t','o'])if(K.includes(f)&&e.was?.[f]&&e.was[f]===old[f])w[f]=n[f];if(Object.keys(w).length)h[i]={was:w}}
+  const hh={...old.h};for(const i in h)hh[i]=h[i]&&hh[i]?{...hh[i],was:{...hh[i].was,...h[i].was}}:h[i];
+  const x={...old,...n,h:hh},amt=K.some(k=>HN.has(k)||k==='use');
+  for(const [,d] of ents(D.months))if(d.b===b&&ents(d.rows).length&&(fix||d.m>=from)){
+    const w=d.rows[u],p={};
+    if(fix){if(!w)continue;for(const f of['t','o'])if(K.includes(f)&&same(w[f],old[f]))p[f]=n[f]||''}
+    else{
+      const z=unitAt(x,d.m),nr=rowFromUnit(z);
+      if(!w){if(nr&&amt)months[d.m]=nr;continue}
+      for(const f of['t','o'])if(K.includes(f))p[f]=z[f]||'';
+      if(+w.paid||+w.out){if(amt)kept++}
+      else{if(!nr&&amt&&!+w.prev){months[d.m]=null;continue}if(amt)for(const f of HN)p[f]=nr?nr[f]:0;if((nr?.p||null)!==(w.p||null))p.p=nr?.p||null}
+    }
+    if(Object.keys(p).length)months[d.m]=p;
+  }
+  return{unit:{...n,...(Object.keys(h).length?{h}:{})},months,kept,K};
+}
 function rowFromUnit(x){
   const m=x.use==='managed';if(!(m&&+x.rent)&&!+x.mnt)return null;
   const r={rent:m?+x.rent||0:0,com:m?+x.com||0:0,wat:m?+x.wat||0:0,mnt:+x.mnt||0,paid:0,out:0,t:x.t||'',o:x.o||''};
@@ -119,4 +161,4 @@ function position(bs,end){ // المركز المالي في نهاية شهر e
   const p={open,cash:r3(open+z('cash')),adv:z('ownN'),trust:z('ownP'),old:old.net||0,cur:r3(z('net')-(old.net||0)),mv:r3(z('min')-z('mout')),rem:z('rem')};
   p.assets=r3(p.cash+p.adv);p.equity=r3(p.open+p.old+p.cur+p.mv);p.total=r3(p.trust+p.equity);return p;
 }
-if(typeof module!=='undefined')module.exports={D,rtok,mend,dadd,before,upto,ytd,ents,rowsFor,payD,openSum,calcMonth,sum,balance,arrears,dirty,bids,position,sum};
+if(typeof module!=='undefined')module.exports={unitAt,since,openRows,changeUnit,units,D,rtok,mend,dadd,before,upto,ytd,ents,rowsFor,payD,openSum,calcMonth,sum,balance,arrears,dirty,bids,position,sum};

@@ -8,6 +8,7 @@ service cloud.firestore {
     function member() { return owner() || (signed() && exists(entry())); }
     function editor() { return owner() || (signed() && exists(entry()) && get(entry()).data.role == 'edit'); }
     match /access/{id} { allow read, write: if owner(); }
+    match /blobs/{id} { allow read, write: if editor(); }
     match /{c}/{id} {
       allow read:  if c in ['buildings','months','dues','contracts','meta'] && member();
       allow write: if c in ['buildings','months','dues','contracts','meta'] && editor();

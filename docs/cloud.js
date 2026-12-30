@@ -18,6 +18,16 @@ else{
   fs.enablePersistence({synchronizeTabs:true}).catch(()=>{});
   const db={collection:c=>({limit:n=>({onSnapshot:(f,g)=>fs.collection(c).limit(n).onSnapshot(f,e=>g(code(e)))})}),
     doc:p=>{const r=fs.doc(p);return{get:()=>r.get().catch(e=>{throw code(e)}),set:d=>write(r.set(d)),update:d=>write(r.set(trim(d),{merge:true})),delete:()=>write(r.delete())}}};
+  // محتوى المرفقات: نص base64 مقسم على مستندات blobs/<الملف>_<رقم>، لأن حد المستند 1 ميجا. الخطة المجانية لا تشمل Storage
+  const CH=9e5,ferr=e=>({ui:e.code==='permission-denied'?'رفض Firebase المرفقات: تأكد من نشر قواعد الحماية الجديدة، وأن صلاحيتك «يعدّل».':e.code==='resource-exhausted'?'وصلت لحد الاستخدام المجاني اليوم. حاول غداً.':e.ui||'تعذر الاتصال. حاول مرة أخرى.'});
+  const online=()=>{if(!navigator.onLine)throw{ui:'المرفقات تحتاج اتصالاً بالإنترنت.'}},lim=p=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no({ui:'الاتصال بطيء ولم يكتمل النقل. حاول مرة أخرى.'}),60000))]);
+  const bl=(i,n)=>fs.doc(`blobs/${i}_${n}`);
+  window.FILES={
+    put:async(i,s)=>{try{online();const n=Math.ceil(s.length/CH);for(let k=0;k<n;k++)await lim(bl(i,k).set({s:s.slice(k*CH,(k+1)*CH)}));return n}catch(e){throw ferr(e)}},
+    get:async(i,n)=>{try{const L=await lim(Promise.all(Array.from({length:n},(_,k)=>bl(i,k).get())));if(L.some(x=>!x.exists))throw{ui:'محتوى هذا المرفق غير موجود.'};return L.map(x=>x.data().s).join('')}catch(e){throw ferr(e)}},
+    del:async(i,n)=>{for(let k=0;k<n;k++)await bl(i,k).delete().catch(()=>{})},
+    all:async()=>{try{online();const q=await lim(fs.collection('blobs').get({source:'server'}));return Object.fromEntries(q.docs.map(d=>['blobs/'+d.id,d.data()]))}catch(e){throw ferr(e)}},
+  };
   // قراءة صور الدفتر عبر Firebase AI Logic (Gemini Developer API، الخطة المجانية). FAST للقراءة العادية، وFINE لإعادة قراءة صورة صعبة، وكل منهما بديل للآخر
   const FAST='gemini-3.5-flash-lite',FINE='gemini-3.8-flash';
   window.askAI=async({prompt,image,schema,model,fine})=>{

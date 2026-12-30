@@ -116,3 +116,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 .scan .it{flex:1;border-color:transparent;display:grid;grid-template-columns:1fr auto;gap:2px 14px;text-align:start;white-space:normal}.scan small{display:block;color:var(--mut);font-size:14px}.scan .am{text-align:end}.scan .nt{grid-column:1/-1;display:grid;font-size:15px}
 .xl{display:flex;gap:8px;white-space:nowrap}
 @media print{.xl{display:none}}
+.fn{flex:none;width:20px;display:grid;place-items:center;font-size:12px;color:var(--mut);white-space:nowrap}.fn i{display:none;font-style:normal}.one .fn{width:62px;display:flex;align-items:center;font-size:14px;gap:4px}.one .fn i{display:inline}
+.bdg{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--hotbg);color:#fff;font-size:12px;line-height:18px;text-align:center}
+dialog.doc{width:min(1000px,calc(100vw - 20px));padding:14px}dialog.doc img{display:block;width:100%;margin-top:12px}dialog.doc iframe{width:100%;height:75dvh;border:0;margin-top:12px}dialog.doc .ft{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+a.btn{border:1px solid var(--line);border-radius:8px;padding:8px 14px;color:var(--ink);text-decoration:none}

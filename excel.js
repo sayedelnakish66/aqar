@@ -6,6 +6,7 @@ const MO=[...MN];
 let lib;
 const load=()=>lib??=(self.ExcelJS?Promise.resolve(self.ExcelJS):new Promise((ok,no)=>{const s=document.createElement('script'),me=document.querySelector('script[src*="calc.js"]')?.src||location.href;s.src=new URL('vendor/exceljs.min.js',me);s.onload=()=>ok(self.ExcelJS);s.onerror=()=>{lib=null;no(Error('exceljs'))};document.head.append(s)}));
 const isDay=v=>/^\d{4}-\d\d-\d\d$/.test(v||'');
+const dmy=d=>d.split('-').map(Number).reverse().join('/');
 const L=n=>{let s='';for(;n;n=(n-1)/26|0)s=String.fromCharCode(65+(n-1)%26)+s;return s};
 const nf=v=>Number.isInteger(r3(v))?'#,##0':'#,##0.00#';
 const q=n=>`'${n.replace(/'/g,"''")}'`;
@@ -42,7 +43,7 @@ function month(wb,x,b,m,list,name,full=true){
   const by={};for(const [u,r,c] of list)by[u]=[r,c];
   const us=full?units(b).map(e=>e[0]):[];for(const u in by)if(!us.includes(u))us.push(u);
   const any=k=>list.some(([,r,c])=>+r[k]||c[k]),mnt=any('mnt'),wat=any('wat');
-  const info=u=>D.buildings[b]?.units?.[u]||{};
+  const info=u=>unitAt(D.buildings[b]?.units?.[u]||{},m);
   const T={},cols=[
     ['no','مسلسل',9],['pd','تاريخ تحصيل\nالإيجار',14],['od','تاريخ تحويل\nالإيجار',14],['o','اسم المالك',28],['t','اسم المستأجر',36],['tp','رقم التليفون\nالمستأجر',14],
     ['rent','الإيجار\nالشهري',11,1],...(mnt?[['mdue','الصيانة\n(الشهرية)',10,1]]:[]),['prev','الباقي من\n'+MO[+madd(m,-1).slice(5)-1],11,1],['due','إجمالي\nالإيجار\nالمستحق',12,1],['paid','المبلغ\nالمحصل',12,1],['rem','المتبقي بعد\nالتحصيل',11,1],['st','حالة السداد',17],
@@ -54,7 +55,7 @@ function month(wb,x,b,m,list,name,full=true){
   for(const u of us){
     const z=info(u),[w,c]=by[u]||[],o={};let fill=C.grey;
     if(w){
-      fill=zebra(bi++);const g=k=>L(at[k])+r,rent=+w.rent||0,md=+w.mnt||0,prev=+w.prev||0,k=rent?'rent':'mdue',notes=[w.n];
+      fill=zebra(bi++);const g=k=>L(at[k])+r,rent=+w.rent||0,md=+w.mnt||0,prev=+w.prev||0,k=rent?'rent':'mdue',notes=[w.n,x.ownS(D.buildings[b]?.units?.[u],m,w.o)];
       Object.assign(o,{pd:c.paid?w.pd:'',od:c.out?w.od:'',o:w.o,t:w.t,tp:z.t===w.t?z.tp:'',rent:rent||'',mdue:md||'',prev:prev||'',paid:c.paid||0,out:c.out,com:c.com,wat:c.wat,mnt:c.mnt});
       o.due=c.due&&r3(prev+(rent||md))===c.due&&at[k]?f(`${g(k)}+${g('prev')}`,c.due):c.due;
       o.rem=r3(c.due-c.paid)===c.rem?f(`${g('due')}-${g('paid')}`,c.rem):c.rem;
@@ -133,7 +134,7 @@ function dues(wb,x,b,y,rows,ms,o={}){
 function contract(wb,b,c){
   const I=ents(c.inst).map(e=>e[1]).sort((a,z)=>a.due<z.due?-1:1),ws=addSheet(wb,c.name,{}),tt=r3(I.reduce((s,p)=>s+p.a,0)),paid=r3(I.filter(p=>p.d).reduce((s,p)=>s+p.a,0));ws.columns=[24,22,22,26].map(width=>({width}));
   const OR=['الأولى','الثانية','الثالثة','الرابعة','الخامسة','السادسة','السابعة','الثامنة','التاسعة','العاشرة'];
-  top(ws,4,`${c.name} - ${bname(b)}`);band(ws,2,4,[c.v,c.n].filter(Boolean).join('، ')||`إجمالي العقد ${tt}`,{fill:C.head,b:1,sz:12,h:40});headRow(ws,3,['الدفعات','تاريخ الاستحقاق','تاريخ السداد','المبلغ المستحق'],{fill:C.white,sz:14,b:0,h:32});
+  top(ws,4,`${c.name} - ${bname(b)}`);band(ws,2,4,[c.beg&&c.end?`العقد من ${dmy(c.beg)} إلى ${dmy(c.end)}`:c.end?`ينتهي العقد في ${dmy(c.end)}`:'',c.v,c.n].filter(Boolean).join('، ')||`إجمالي العقد ${tt}`,{fill:C.head,b:1,sz:12,h:40});headRow(ws,3,['الدفعات','تاريخ الاستحقاق','تاريخ السداد','المبلغ المستحق'],{fill:C.white,sz:14,b:0,h:32});
   I.forEach((p,i)=>{['الدفعة '+(OR[i]||i+1),p.due,p.d||'',p.a].forEach((v,k)=>put(ws,4+i,k+1,v,{fill:zebra(i+1),sz:14,edge:edge(k+1,4)}));ws.getRow(4+i).height=32});
   const z=3+I.length,pay=f(`SUMIF(C4:C${z},"<>",D4:D${z})`,paid);[['المسدد',pay,C.head],['المتبقي',f(`D${z+3}-D${z+1}`,r3(tt-paid)),C.head],['الإجمالي',sumf(4,4,z,tt),C.bar]].forEach(([l,v,fill],i)=>{const r=z+1+i;for(let k=1;k<=4;k++)put(ws,r,k,k===1?l:k===4?v:'',{fill,b:1,sz:16,edge:edge(k,4)});ws.mergeCells(r,1,r,3);ws.getRow(r).height=34});
 }
@@ -189,8 +190,8 @@ async function annual(E,x,L0){
   for(const [b,y,rows] of G){const ms=x.P.some(isR)?[...new Set(rows.flatMap(([u,,r])=>ents(r.pays).map(e=>e[1]).filter(p=>inP(x.P,p.m,payD(b,{...p,u}))).map(p=>p.m)))].sort():x.P;dues(wb,x,b,y,rows,ms,{brief:many,tag:(many?' '+bname(b):'')+(yrs?' '+y:'')})}
   return out(wb)}
 async function contracts(E,x,bs){const wb=make(E,x);for(const b of bs)for(const c of contractsIn(b))contract(wb,b,{...c,name:bs.length>1?`${c.name} ${bname(b)}`:c.name});return out(wb)}
-async function unitsFile(E,x,b){const wb=make(E,x),z=D.buildings[b];if(!z)return null;table(wb,x,'الوحدات',{title:`وحدات ${bname(b)}`,head:['الوحدة','الوضع','المالك','هاتف المالك','المستأجر','هاتف المستأجر',['الإيجار','n'],['العمولة','n'],['صيانة شهرية','n'],['ماء','n'],['صيانة سنوية','n'],['تكييف','n'],'استحقاق السنوية','ملاحظات'],
-  rows:units(b).map(([,u])=>[u.no,x.USE[u.use]||'',u.o||'',u.ph||'',u.t||'',u.tp||'',+u.rent||0,u.use==='managed'?+u.com||0:0,+u.mnt||0,+u.wat||0,+u.ann||0,+u.ac||0,(u.on||'').split('-').map(Number).reverse().filter(Boolean).join('/'),u.n||''])});return out(wb)}
+async function unitsFile(E,x,b){const wb=make(E,x),z=D.buildings[b];if(!z)return null;table(wb,x,'الوحدات',{title:`وحدات ${bname(b)}`,head:['الوحدة','الوضع','المالك','هاتف المالك','تاريخ الشراء','المستأجر','هاتف المستأجر',['الإيجار','n'],['العمولة','n'],['صيانة شهرية','n'],['ماء','n'],['صيانة سنوية','n'],['تكييف','n'],'استحقاق السنوية','ملاحظات'],
+  rows:units(b).map(([,u])=>[u.no,x.USE[u.use]||'',u.o||'',u.ph||'',u.bd||'',u.t||'',u.tp||'',+u.rent||0,u.use==='managed'?+u.com||0:0,+u.mnt||0,+u.wat||0,+u.ann||0,+u.ac||0,(u.on||'').split('-').map(Number).reverse().filter(Boolean).join('/'),u.n||''])});return out(wb)}
 async function tables(E,x,list){const wb=make(E,x);for(const [n,t] of list)table(wb,x,n,t);return out(wb)}
 
 // ملف مضغوط بدون ضغط إضافي (ملفات الإكسل مضغوطة أصلاً)

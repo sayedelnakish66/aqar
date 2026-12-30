@@ -85,6 +85,35 @@ function form(title,body,onSave,o={}){
 dlg.addEventListener('close',()=>{cur=null;snap()});
 const snap=()=>self.claude?.hot?.snapshot?.(()=>({S,tab,cur,v:dlg.open&&dlg._val?dlg._val():null}));
 
+// ---------- تغيير بيانات الوحدة وانتقاله للشهور التالية ----------
+async function applyUnit(b,u,old,c){
+  await save('buildings/'+b,{units:{[u]:c.unit}});const M=Object.entries(c.months),was=M.map(([m])=>[m,row0(b,u,m)]);
+  for(const [m,p] of M)await saveMonth(b,m,{rows:{[u]:p}});
+  return()=>{const {h:hn,...f}=c.unit;save('buildings/'+b,{units:{[u]:old?{...back(f,Object.fromEntries(Object.entries(old).filter(([k])=>k!=='h'&&k!=='docs'))),...(hn?{h:Object.fromEntries(Object.keys(hn).map(i=>[i,old.h?.[i]||null]))}:{})}:null}});
+    was.forEach(([m,w],i)=>saveMonth(b,m,{rows:{[u]:w?M[i][1]?back(M[i][1],w):w:null}}))};
+}
+// اسم تغيّر من كشف شهر: ينتقل للوحدة وكل الشهور التالية. لو كان الشهر قديماً والاسم الحالي مختلف، يتوقف عند أول شهر فيه اسم آخر
+async function carry(b,u,m,x,r,v){
+  const T=!same(v.t,r.t),O=!same(v.o,r.o);if(!T&&!O||!x.no)return null;const undo=[];
+  if((!T||same(x.t,r.t))&&(!O||same(x.o,r.o))){const n={};for(const k of HK)n[k]=x[k]??(HN.has(k)?0:'');if(T){n.t=v.t;n.tp=''}if(O){n.o=v.o;n.ph='';n.bd=''}
+    const c=changeUnit(b,u,x,n,m,nid());delete c.months[m];return applyUnit(b,u,x,c)}
+  for(const f of[T&&'t',O&&'o'].filter(Boolean))for(const mm of allMonths().filter(z=>z>m)){const w=row0(b,u,mm);if(!w)continue;if(!same(w[f],r[f]))break;await saveMonth(b,mm,{rows:{[u]:{[f]:v[f]}}});undo.push(()=>saveMonth(b,mm,{rows:{[u]:{[f]:w[f]||''}}}))}
+  return undo.length?()=>undo.forEach(f=>f()):null;
+}
+const ownS=(x,m,o)=>{const s=x&&since(x,m);return s&&(!o||same(o,unitAt(x,m).o))?'المالك منذ '+(s.length>7?dn(s):mname(s)):''};
+
+// ---------- المرفقات ----------
+// بيانات الملف على الوحدة أو العقد (docs)، ومحتواه مقسم في blobs عبر self.FILES (cloud.js)
+const DK={deed:'وثيقة الملكية',omnt:'عقد صيانة المالك',lease:'عقد الإيجار',tid:'بطاقة المستأجر',con:'العقد',pay:'إيصال أو فاتورة',other:'أخرى'},DO=new Set(['deed','omnt']),DT=new Set(['lease','tid']);
+const docsOf=(c,id,u)=>(c==='contracts'?D.contracts[id]:D.buildings[id]?.units?.[u])?.docs;
+const docBtn=(c,id,u='')=>self.FILES?btn('المرفقات'+(ents(docsOf(c,id,u)).length?` (${ents(docsOf(c,id,u)).length})`:''),'docs',{c,id,u},''):'';
+const saveDoc=(c,id,u,p)=>save(c+'/'+id,c==='contracts'?{docs:p}:{units:{[u]:{docs:p}}});
+const b64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(f)});
+// الصورة تُصغّر قبل الرفع حتى تكفي المساحة المجانية سنوات
+async function fitFile(f){if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){if(f.size>8e6)throw{ui:`${f.name}: الملف أكبر من 8 ميجا. صغّره أو صوّر صفحاته.`};return new Blob([f],{type:'application/pdf'})}
+  let i;try{i=await createImageBitmap(f)}catch{throw{ui:`${f.name}: نوع الملف غير مدعوم. استخدم صورة أو PDF.`}}
+  const k=Math.min(1,2000/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(i,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.8))}
+
 // ---------- الإجراءات ----------
 const row0=(b,u,m)=>D.months[mkey(b,m)]?.rows?.[u];
 const annualRem=(b,u,y)=>{const r=D.dues[b+'_'+y]?.rows?.[u];return r?dueSum(r).rem:0};
@@ -96,7 +125,7 @@ const A={
   goM:({m})=>{S.m=m;S.per='m';keep();draw()},
   goto:({to,rep})=>{if(rep){S.rep=rep;S.b='all';S.per='y'}keep();if(tab===to)draw();else location.hash=to},
   openMonth:async({m})=>{
-    let n=0;for(const b of bids()){if(ents(D.months[mkey(b,m)]?.rows).length)continue;const rows={};for(const [u,x] of units(b)){const r=rowFromUnit(x);if(r)rows[u]=r}
+    let n=0;for(const b of bids()){if(ents(D.months[mkey(b,m)]?.rows).length)continue;const rows=openRows(b,m);
       if(Object.keys(rows).length){await saveMonth(b,m,{rows});n++}}
     toast(n?`تم فتح ${mname(m)} لعدد ${n} عمارات`:'لا توجد وحدات لها إيجار أو صيانة شهرية');
   },
@@ -106,7 +135,7 @@ const A={
     toast('تم تجهيز استحقاقات '+y);
   },
   collect:({b,u,m})=>{
-    const x=D.buildings[b]?.units?.[u]||{},old=row0(b,u,m),r=old||rowFromUnit(x)||{rent:0,com:0,wat:0,mnt:0,t:x.t,o:x.o},c=calcRow(r,b,u,m);
+    const x0=D.buildings[b]?.units?.[u]||{},x=unitAt(x0,m),old=row0(b,u,m),r=old||rowFromUnit(x)||{rent:0,com:0,wat:0,mnt:0,t:x.t,o:x.o},c=calcRow(r,b,u,m);
     const ar=+annualRem(b,u,m.slice(0,4)),prev=arrears().filter(z=>z.b===b&&z.u===u&&z.m<m),isR=+r.rent>0;
     form(`${bname(b)} · ${uno(b,u)} · ${mname(m)}`,`
       ${prev.length?`<div class="hot">متأخرات سابقة ${kd(prev.reduce((s,z)=>s+z.a,0))}: ${prev.slice(-6).map(z=>btn(mname(z.m)+' '+f0(z.a),'collect',{b,u,m:z.m})).join(' ')}</div>`:''}
@@ -116,17 +145,17 @@ const A={
       <div class="sum"></div>
       <div class="g">${inp('out','المحول للمالك',c.out||'')}${inp('od','تاريخ التحويل',r.od||'',{t:'date'})}</div>
       ${isR?ck('all','حوّلت الصافي كاملاً للمالك',c.paid>0&&c.pay>0&&!c.own):''}
-      <div class="g">${inp('t','المستأجر',r.t,{t:'text'})}${inp('o','المالك',r.o,{t:'text'})}${inp('n','ملاحظات',r.n,{t:'text',full:1})}</div>`,
+      <div class="g">${inp('t','المستأجر',r.t,{t:'text'})}${inp('o','المالك',r.o,{t:'text'})}${inp('n','ملاحظات',r.n,{t:'text',full:1})}</div><p class="mut sm" style="margin:0">${ownS(x0,m,r.o)?h(ownS(x0,m,r.o))+'. ':''}تغيير الاسم هنا يسري على هذا الشهر والشهور التالية.</p>`,
     v=>{
       const n={rent:np(v.rent),prev:np(v.prev),com:np(v.com),mnt:np(v.mnt),wat:np(v.wat),paid:np(v.paid),pd:np(v.paid)?v.pd||today():'',t:v.t,o:v.o,n:v.n,p:r.p||null};
       const ann=np(v.ann),z=calcRow({...n},b,u,m);if(ann>z.pay)return'خصم الصيانة أكبر من صافي المالك';if(ann>ar)return'خصم الصيانة أكبر من المتبقي على الوحدة';
       n.out=v.all?r3(z.pay-ann):np(v.out);if(n.out>r3(z.pay-ann))return'المحول أكبر من صافي المالك '+f0(z.pay-ann);
       n.od=n.out?v.od||n.pd:'';
       const pid=nid();saveMonth(b,m,{rows:{[u]:n}}).then(()=>{if(ann)return saveDue(b,m.slice(0,4),{rows:{[u]:{pays:{[pid]:{a:ann,m,k:'mnt',d:n.pd,via:'rent'}}}}})})
-      .then(()=>toast('تم الحفظ',()=>{saveMonth(b,m,{rows:{[u]:back(n,old)}});if(ann)saveDue(b,m.slice(0,4),{rows:{[u]:{pays:{[pid]:null}}}})})).catch(()=>{});
+      .then(()=>carry(b,u,m,x0,r,v)).then(un=>toast(un?'تم الحفظ، والاسم الجديد يسري على الشهور التالية':'تم الحفظ',()=>{saveMonth(b,m,{rows:{[u]:back(n,old)}});un?.();if(ann)saveDue(b,m.slice(0,4),{rows:{[u]:{pays:{[pid]:null}}}})})).catch(()=>{});
     },{live:v=>{const z=calcRow({rent:np(v.rent),prev:np(v.prev),com:np(v.com),mnt:np(v.mnt),wat:np(v.wat),paid:np(v.paid)},b,u,m),a=np(v.ann),net=r3(z.pay-a);
         return`إيراد المكتب ${kd(z.com+z.mnt+z.wat+a)}، صافي المالك <b>${kd(net)}</b>${z.via?`، بعد خصم صيانة سنوية ${kd(z.via)}`:''}${z.rem?`، <span class="hot">متبقي على المستأجر ${kd(z.rem)}</span>`:''}`},
-      extra:old?btn('نسخ إيصال','receipt',{b,u,m},'')+(c.paid?btn('إلغاء التحصيل','unpay',{b,u,m},'x'):btn('حذف من الشهر','delRow',{b,u,m},'x')):''});
+      extra:(x0.no?docBtn('buildings',b,u):'')+(old?btn('نسخ إيصال','receipt',{b,u,m},'')+(c.paid?btn('إلغاء التحصيل','unpay',{b,u,m},'x'):btn('حذف من الشهر','delRow',{b,u,m},'x')):'')});
   },
   unpay:({b,u,m})=>{const old=row0(b,u,m);
     const linked=pays(b,m).some(p=>p.u===u&&p.via==='rent');if(linked){toast('احذف أولاً دفعة الصيانة المخصومة من صفحة الصيانة السنوية');return}
@@ -165,16 +194,16 @@ const A={
     v=>{const a=np(v.a);if(a<=0)return'اكتب المبلغ';if(v.from===v.to)return'اختر خزينتين مختلفتين';const d=v.d||today(),m=d.slice(0,7),ref=nid(),nm=x=>x==='x'?'خارج البرنامج':bname(x);
       const put=(x,k,s)=>x==='x'?null:saveMonth(x,m,{tx:{['v'+k+ref]:{k,a,d,s:s+(v.s?' · '+v.s:''),ref}}});
       Promise.all([put(v.from,'out','تحويل إلى '+nm(v.to)),put(v.to,'in','وارد من '+nm(v.from))]).then(()=>toast('سُجلت الحركة',()=>{for(const [x,k] of[[v.from,'out'],[v.to,'in']])if(x!=='x')saveMonth(x,m,{tx:{['v'+k+ref]:null}})})).catch(()=>{})})},
-  contract:({id})=>{const c=id?D.contracts[id]:{b:S.b!=='all'?S.b:bids()[0],type:'ac',inst:{}};
-    form(id?c.name:'عقد صيانة جديد',`<div class="g">${sel('b','العمارة',bids().map(z=>[z,bname(z)]),c.b)}${sel('type','النوع',[['ac','تكييف'],['lift','مصاعد'],['misc','أخرى']],c.type)}${inp('name','اسم العقد',c.name,{t:'text',full:1})}${inp('v','الشركة',c.v,{t:'text'})}
-      ${id?'':inp('start','تاريخ أول دفعة',today(),{t:'date'})+inp('tot','إجمالي العقد','')+inp('cnt','عدد الدفعات',4)+inp('gap','كل كم شهر',3)}</div>
+  contract:({id,ren})=>{const o=ren&&D.contracts[ren],oi=o?ents(o.inst).map(e=>e[1]):[],os=o?.end?dadd(o.end,1):today(),c=id?D.contracts[id]:o?{b:o.b,type:o.type,name:o.name.replace(/\s*20\d\d.*$/,''),v:o.v,ph:o.ph,inst:{},beg:os,end:o.end?dadd((+os.slice(0,4)+1)+os.slice(4),-1):''}:{b:S.b!=='all'?S.b:bids()[0],type:'ac',inst:{}};
+    form(id?c.name:'عقد صيانة جديد',`<div class="g">${sel('b','العمارة',bids().map(z=>[z,bname(z)]),c.b)}${sel('type','النوع',[['ac','تكييف'],['lift','مصاعد'],['fire','مطافي'],['misc','أخرى']],c.type)}${inp('name','اسم العقد',c.name,{t:'text',full:1})}${inp('v','الشركة',c.v,{t:'text'})}${inp('ph','هاتف الشركة',c.ph,{t:'text',x:'dir="ltr"'})}${inp('beg','بداية العقد',c.beg,{t:'date'})}${inp('end','نهاية العقد',c.end,{t:'date'})}
+      ${id?'':inp('start','تاريخ أول دفعة',c.beg||today(),{t:'date'})+inp('tot','إجمالي العقد',o?r3(oi.reduce((s,p)=>s+p.a,0)):'')+inp('cnt','عدد الدفعات',oi.length||4)+inp('gap','كل كم شهر',3)}</div>
       ${id?`<h3>الدفعات</h3>${ents(c.inst).sort((x,y)=>x[1].due<y[1].due?-1:1).map(([i,p],n)=>`<div class="g">${inp('u'+i,`استحقاق الدفعة ${n+1}`,p.due,{t:'date'})}${inp('a'+i,p.d?'المبلغ (مسددة)':'المبلغ',p.a)}</div>`).join('')}<div class="g">${inp('uN','إضافة دفعة: الاستحقاق','',{t:'date'})}${inp('aN','المبلغ','')}</div>`:''}${inp('n','ملاحظات',c.n,{t:'text',full:1})}`,
-    v=>{const n={b:v.b,type:v.type,name:v.name||(v.type==='ac'?'صيانة التكييف':v.type==='lift'?'صيانة المصاعد':'عقد صيانة'),v:v.v,n:v.n,inst:{}};
+    v=>{if(v.beg&&v.end&&v.end<v.beg)return'نهاية العقد قبل بدايته';const n={b:v.b,type:v.type,name:v.name||({ac:'صيانة التكييف',lift:'صيانة المصاعد',fire:'صيانة المطافي'}[v.type]||'عقد صيانة'),v:v.v,ph:v.ph,beg:v.beg,end:v.end,n:v.n,inst:{}};
       if(id){for(const [i] of ents(c.inst))n.inst[i]={due:v['u'+i],a:np(v['a'+i])};if(v.uN&&np(v.aN))n.inst[nid()]={due:v.uN,a:np(v.aN)}}
       else{const t=np(v.tot),q=Math.round(np(v.cnt));if(!t||q<1||q>60)return'اكتب إجمالي العقد وعدد الدفعات';const s=v.start||today();n.start=s;const each=Math.floor(t/q*1000)/1000;
         for(let i=0;i<q;i++){const mm=madd(s.slice(0,7),i*Math.round(np(v.gap)||1)),last=new Date(+mm.slice(0,4),+mm.slice(5),0).getDate();n.inst['p'+(i+1)]={due:mm+'-'+p2(Math.min(+s.slice(8),last)),a:i===q-1?r3(t-each*(q-1)):each}}}
-      save('contracts/'+(id||nid()),n).then(()=>toast('تم الحفظ')).catch(()=>{})},{extra:id?btn('حذف العقد','delCon',{id},'x'):''})},
-  delCon:({id})=>{const o=D.contracts[id];db.doc('contracts/'+id).delete().then(()=>toast('حُذف العقد، والمصروفات المسجلة باقية',()=>db.doc('contracts/'+id).set(JSON.parse(JSON.stringify(o))))).catch(()=>toast('تعذر الحذف'));dlg.close()},
+      save('contracts/'+(id||nid()),n).then(()=>ren&&save('contracts/'+ren,{ren:true})).then(()=>toast('تم الحفظ')).catch(()=>{})},{extra:id?btn('حذف العقد','delCon',{id},'x'):''})},
+  delCon:({id})=>{const o=D.contracts[id];if(ents(o.docs).length)return toast('احذف مرفقات العقد أولاً');db.doc('contracts/'+id).delete().then(()=>toast('حُذف العقد، والمصروفات المسجلة باقية',()=>db.doc('contracts/'+id).set(JSON.parse(JSON.stringify(o))))).catch(()=>toast('تعذر الحذف'));dlg.close()},
   payInst:({id,i})=>{const c=D.contracts[id],p=c.inst[i];
     form('سداد دفعة '+c.name,`<div class="g">${inp('a','المبلغ',p.a,{x:'autofocus'})}${inp('d','تاريخ السداد',today(),{t:'date'})}</div>${ck('exp','سجّلها ضمن مصروفات '+h(bname(c.b)),true)}`,
     v=>{const a=np(v.a),d=v.d||today(),t='c'+nid();if(a<=0)return'اكتب المبلغ';const go=v.exp?saveMonth(c.b,d.slice(0,7),{tx:{[t]:{k:'exp',a,d,cat:c.type,s:'دفعة '+c.name}}}):Promise.resolve();
@@ -187,25 +216,45 @@ const A={
         const u=(no)=>({no,i:k++,use:'ownerlet',o:'',ph:'',t:'',rent:0,com:n.com,wat:0,mnt:np(v.mnt),ann:np(v.ann),ac:np(v.ac)});
         for(let f=1;f<=F;f++)for(let a=1;a<=P;a++)n.units[f+'-'+a]=u(f+'/'+a);if(v.shop)n.units.shop={...u('الدكان'),mnt:0,ann:0,ac:0}}
       const key=id||'b'+nid();save('buildings/'+key,n).then(()=>{if(!id){if(!D.buildings[key])D.buildings={...D.buildings,[key]:n};S.b=key;keep();draw()}toast('تم الحفظ')}).catch(()=>{})})},
-  unit:({b,id})=>{const x=id?D.buildings[b].units[id]:{use:'managed',com:D.buildings[b].com},m=today().slice(0,7);
-    form(id?`${bname(b)} · وحدة ${x.no}`:'وحدة جديدة',`<div class="g">${inp('no','رقم الوحدة',x.no,{t:'text',x:id?'':'placeholder="مثال: 3/2"'})}${sel('use','الوضع',Object.entries(USE),x.use)}${inp('o','المالك',x.o,{t:'text'})}${inp('ph','هاتف المالك',x.ph,{t:'text',x:'dir="ltr"'})}${inp('t','المستأجر',x.t,{t:'text'})}${inp('tp','هاتف المستأجر',x.tp,{t:'text',x:'dir="ltr"'})}</div>
+  unit:({b,id})=>{const x=id?D.buildings[b].units[id]:{use:'managed',com:D.buildings[b].com},now=today().slice(0,7),r0=id&&row0(b,id,now),def=+r0?.paid?madd(now,1):now;
+    const ms=[...Array.from({length:18},(_,i)=>madd(now,6-i))].map(m=>[m,'من '+mname(m)]),H=ents(x.h).sort((p,q)=>p[1].from<q[1].from?1:-1),W={o:'المالك',t:'المستأجر',rent:'الإيجار',com:'العمولة',mnt:'الصيانة الشهرية',wat:'الماء',use:'الوضع'};
+    form(id?`${bname(b)} · وحدة ${x.no}`:'وحدة جديدة',`<div class="g">${inp('no','رقم الوحدة',x.no,{t:'text',x:id?'':'placeholder="مثال: 3/2"'})}${sel('use','الوضع',Object.entries(USE),x.use)}${inp('o','المالك',x.o,{t:'text'})}${inp('ph','هاتف المالك',x.ph,{t:'text',x:'dir="ltr"'})}${inp('bd','تاريخ شراء الشقة',x.bd,{t:'date',full:1})}${inp('t','المستأجر',x.t,{t:'text'})}${inp('tp','هاتف المستأجر',x.tp,{t:'text',x:'dir="ltr"'})}</div>
       <div class="g">${inp('rent','الإيجار الشهري',x.rent)}${inp('com','العمولة',x.com)}${inp('mnt','صيانة شهرية',x.mnt)}${inp('wat','ماء شهري',x.wat)}${inp('ann','صيانة سنوية',x.ann)}${inp('ac','صيانة تكييف سنوية',x.ac)}${inp('on','استحقاق السنوية (شهر-يوم)',x.on,{t:'text',x:'dir="ltr" placeholder="04-01"'})}</div>
-      <div class="g">${inp('part','تقسيم على شركاء (اختياري)',x.part,{t:'text',full:1,x:'placeholder="مثال: الشريك الأول 24، باقي الشركاء 76"'})}${inp('n','ملاحظات',x.n,{t:'text',full:1})}</div>${ck('now',`طبّق أيضاً على ${mname(m)} إن لم يُحصّل`,true)}`,
+      <div class="g">${inp('part','تقسيم على شركاء (اختياري)',x.part,{t:'text',full:1,x:'placeholder="مثال: الشريك الأول 24، باقي الشركاء 76"'})}${inp('n','ملاحظات',x.n,{t:'text',full:1})}</div>
+      <div class="sum"><div class="g">${sel('from','يسري التغيير',[...ms,...(id?[['fix','تصحيح اسم مكتوب خطأ (كل الشهور)']]:[])],def)}</div>تغيير المالك أو المستأجر أو الإيجار يُطبق من هذا الشهر وما بعده، والشهور السابقة تبقى كما هي.</div>
+      ${H.length?`<div><h3>سجل التغييرات</h3><ul class="al">${H.map(([,e])=>`<li><span>قبل ${h(mname(e.from))}: ${ents(e.was).filter(([k])=>W[k]).map(([k,v])=>`${W[k]} ${h(k==='use'?USE[v]||'-':HN.has(k)?f0(v):v||'-')}`).join('، ')}</span></li>`).join('')}</ul></div>`:''}`,
     v=>{if(!v.no)return'اكتب رقم الوحدة';if(v.on&&!/^\d\d-\d\d$/.test(v.on))return'تاريخ الاستحقاق يكتب شهر-يوم مثل 04-01';
       const u=id||(v.no.includes('/')||/^\d+$/.test(v.no)?v.no.replace(/\D+/g,'-'):'u'+nid());if(!id&&D.buildings[b].units?.[u])return'هذه الوحدة موجودة';
-      const n={no:v.no,use:v.use,i:x.i??units(b).length,o:v.o,ph:v.ph,t:v.t,tp:v.tp,on:v.on,part:v.part,n:v.n};for(const k of['rent','com','mnt','wat','ann','ac'])n[k]=np(v[k]);
-      save('buildings/'+b,{units:{[u]:n}}).then(()=>{const r=row0(b,u,m),open=ents(D.months[mkey(b,m)]?.rows).length;if(v.now&&open&&!+r?.paid){const nr=rowFromUnit(n);if(nr||r)return saveMonth(b,m,{rows:{[u]:nr}})}}).then(()=>toast('تم الحفظ',id?()=>save('buildings/'+b,{units:{[u]:back(n,x)}}):null)).catch(()=>{})})},
+      const n={no:v.no,use:v.use,i:x.i??units(b).length,o:v.o,ph:v.ph,bd:v.bd,t:v.t,tp:v.tp,on:v.on,part:v.part,n:v.n};for(const k of['rent','com','mnt','wat','ann','ac'])n[k]=np(v[k]);
+      if(id&&v.from==='fix'&&['use','rent','com','mnt','wat'].some(k=>!same(n[k],x[k])))return'التصحيح للأسماء والهواتف فقط. لتغيير المبالغ أو الوضع اختر الشهر الذي يسري منه';
+      // مالك جديد بنفس تاريخ شراء القديم: نترك التاريخ فارغاً ويظهر شهر التغيير
+      if(id&&v.from!=='fix'&&!same(n.o,x.o)&&same(n.bd,x.bd))n.bd='';
+      const c=changeUnit(b,u,id?x:{},n,v.from,nid());if(!id)delete c.unit.h;
+      applyUnit(b,u,id?x:null,c).then(un=>{const k=Object.keys(c.months).length;toast('تم الحفظ'+(k?` وتحديث ${k} ${k>2&&k<11?'شهور':'شهر'}`:'')+(c.kept?`. لم تتغير المبالغ في ${c.kept} شهر لأنها محصلة`:''),un)}).catch(()=>{})},
+    {extra:id?docBtn('buildings',b,id):''})},
   paste:({b})=>form('لصق وحدات من إكسل',`<p style="margin:0">انسخ الأعمدة من ملفك بهذا الترتيب والصقها هنا:<br><b>الوحدة، المالك، هاتفه، المستأجر، الإيجار، العمولة، الصيانة الشهرية، الصيانة السنوية، التكييف</b></p><label>الصفوف<textarea id="d_t" name="t" rows="9"></textarea></label><p class="mut sm" style="margin:0">الوحدة الموجودة تُحدّث بياناتها، والجديدة تُضاف.</p>`,
     v=>{const out={};let i=units(b).length;for(const l of v.t.split('\n')){const c=l.split('\t').map(z=>z.trim());if(!/\d|دكان/.test(c[0])||c.length<2)continue;const u=/دكان/.test(c[0])?'shop':c[0].replace(/\D+/g,'-'),old=D.buildings[b].units?.[u];
         out[u]={no:u==='shop'?'الدكان':c[0],i:old?.i??i++,o:c[1]||'',ph:c[2]||'',t:c[3]||'',rent:np(c[4]),com:c[5]?np(c[5]):D.buildings[b].com,wat:old?.wat||0,mnt:np(c[6]),ann:np(c[7]),ac:np(c[8]),use:np(c[4])?'managed':c[1]?'ownerlet':'vacant'}}
       const n=Object.keys(out).length;if(!n)return'لم أجد صفوفاً صالحة';save('buildings/'+b,{units:out}).then(()=>toast(`تم إدخال ${n} وحدة`)).catch(()=>{})}),
-  general:()=>{const c=cfg();form('بيانات عامة',`<div class="g">${inp('title','اسم المكتب أو الشركة',title(),{t:'text',full:1})}${inp('phone','هاتف المكتب',c.phone,{t:'text',x:'dir="ltr"'})}${inp('office','اسم حساب المكتب في التقارير',c.office||'المكتب',{t:'text'})}${inp('cur','العملة',money(),{t:'text'})}${inp('com','العمولة الافتراضية لعمارة جديدة',c.com??5)}${inp('days','التنبيه قبل موعد الدفعات (يوم)',c.days||30)}${inp('foot','سطر أسفل الإيصال والتقارير',c.foot,{t:'text',full:1})}${self.askAI?inp('ai','نموذج قراءة الصور (اتركه فارغاً للتلقائي)',c.ai,{t:'text',full:1,x:'dir="ltr"'}):''}</div>`,
-    v=>{const d=Math.round(np(v.days));if(d<1||d>365)return'أيام التنبيه من 1 إلى 365';saveCfg({title:v.title,phone:v.phone,office:v.office||'المكتب',cur:v.cur||'د.ك',com:np(v.com),days:d,foot:v.foot,...(v.ai!=null?{ai:v.ai}:{})})})},
+  general:()=>{const c=cfg();form('بيانات عامة',`<div class="g">${inp('title','اسم المكتب أو الشركة',title(),{t:'text',full:1})}${inp('phone','هاتف المكتب',c.phone,{t:'text',x:'dir="ltr"'})}${inp('office','اسم حساب المكتب في التقارير',c.office||'المكتب',{t:'text'})}${inp('cur','العملة',money(),{t:'text'})}${inp('com','العمولة الافتراضية لعمارة جديدة',c.com??5)}${inp('days','التنبيه قبل موعد الدفعات (يوم)',c.days||30)}${inp('edays','التنبيه قبل انتهاء العقود (يوم)',c.edays||60)}${inp('foot','سطر أسفل الإيصال والتقارير',c.foot,{t:'text',full:1})}${self.askAI?inp('ai','نموذج قراءة الصور (اتركه فارغاً للتلقائي)',c.ai,{t:'text',full:1,x:'dir="ltr"'}):''}</div>`,
+    v=>{const d=Math.round(np(v.days));const e=Math.round(np(v.edays));if(d<1||d>365||e<1||e>365)return'أيام التنبيه من 1 إلى 365';saveCfg({title:v.title,phone:v.phone,office:v.office||'المكتب',cur:v.cur||'د.ك',com:np(v.com),days:d,edays:e,foot:v.foot,...(v.ai!=null?{ai:v.ai}:{})})})},
   openings:()=>form('الأرصدة الافتتاحية',`<p class="mut" style="margin:0">رصيد كل خزينة قبل أول شهر مسجل في البرنامج.</p><div class="g">${bids().map(b=>inp('o_'+b,h(bname(b)),opening(b))).join('')}${inp('o_office',h(bname('office')),opening('office'))}</div><div class="sum"></div>`,
     v=>{const L=bids().filter(b=>np(v['o_'+b])!==opening(b)).map(b=>save('buildings/'+b,{open:np(v['o_'+b])}));L.push(save('meta/settings',{open:np(v.o_office)}));Promise.all(L).then(()=>toast('تم حفظ الأرصدة')).catch(()=>{})},{live:v=>`الإجمالي <b>${kd(Object.values(v).reduce((s,x)=>s+np(x),0))}</b>`}),
   cat:({k})=>{const c=catInfo().find(x=>x.k===k)||{n:'',q:'b'},used=k&&Object.values(D.months).some(d=>ents(d.tx).some(t=>t[1].cat===k));
     form(k?'تعديل نوع مصروف':'نوع مصروف جديد',`<div class="g">${inp('n','الاسم',c.n,{t:'text',x:'autofocus'})}${sel('q','زر سريع في',[['b','العمارات'],['o','المكتب'],['bo','العمارات والمكتب'],['','بدون زر']],c.q)}</div>${k?ck('off','إخفاء من القائمة',c.off)+(used?'<p class="mut sm" style="margin:0">المصروفات المسجلة بهذا النوع تبقى في التقارير حتى لو أُخفي.</p>':''):''}`,
     v=>{if(!v.n)return'اكتب الاسم';if(catInfo().some(x=>x.k!==k&&x.n===v.n))return'هذا الاسم موجود';saveCfg({cats:{[k||'u'+nid()]:{n:v.n,q:v.q,off:!!v.off}}})})},
+  docs:({c,id,u})=>{const isC=c==='contracts',x=isC?D.contracts[id]:D.buildings[id].units[u],L=ents(x.docs).sort((p,q)=>p[0]<q[0]?1:-1),ks=isC?['con','pay','other']:['deed','omnt','lease','tid','other'];
+    const old=d=>!isC&&d.w&&(DO.has(d.k)&&!same(d.w,x.o)||DT.has(d.k)&&!same(d.w,x.t));
+    form('مرفقات '+(isC?`${x.name} · ${bname(x.b)}`:`${bname(id)} · وحدة ${x.no}`),`${isC?'':`<p class="mut" style="margin:0">المالك: ${h(x.o||'-')}، المستأجر: ${h(x.t||'-')}</p>`}
+      ${ks.map(k=>[k,L.filter(d=>d[1].k===k)]).filter(e=>e[1].length).map(([k,l])=>`<div><h3>${DK[k]}</h3><ul class="al">${l.map(([i,d])=>`<li><span>${h(d.n)}<small class="mut" style="display:block">${old(d)?'سابق: ':''}${h(d.w||'')} ${dt(d.d)}</small></span><span class="chips" style="margin:0">${btn('فتح','docOpen',{c,id,u,i},'s')}${btn('حذف','docDel',{c,id,u,i},'s x')}</span></li>`).join('')}</ul></div>`).join('')||'<p class="empty">لا توجد مرفقات بعد.</p>'}
+      <div class="sum"><h3>إضافة مرفق</h3><div class="g">${sel('k','النوع',ks.map(k=>[k,DK[k]]),ks[0])}<label>الملف (صورة أو PDF)<input type="file" id="d_f" accept="image/*,application/pdf" multiple></label></div></div>`,
+    v=>{const F=[...dlg.querySelector('#d_f').files];if(!F.length)return'اختر الملف أولاً';const b=dlg.querySelector('.ft .p');if(b.disabled)return'انتظر حتى يكتمل الرفع';b.disabled=true;
+      (async()=>{let n=0;for(const f of F){toast(`جاري رفع ${n+1} من ${F.length}…`);const z=await fitFile(f),i=nid(),cnt=await FILES.put(i,await b64(z));const w=isC?'':DO.has(v.k)?x.o:DT.has(v.k)?x.t:'';await saveDoc(c,id,u,{[i]:{k:v.k,n:f.name.slice(0,80),t:z.type,sz:z.size,c:cnt,d:today(),w:w||''}});n++}
+        toast('تم رفع '+n+' ملف');if(dlg.open)setTimeout(()=>A.docs({c,id,u}),150)})().catch(e=>{toast(e.ui||'تعذر الرفع. حاول مرة أخرى');b.disabled=false});return'جاري الرفع…'},{ok:'رفع'})},
+  docOpen:async({c,id,u,i})=>{const d=docsOf(c,id,u)?.[i];if(!d)return;toast('جاري فتح الملف…');try{const s=await FILES.get(i,d.c),url=URL.createObjectURL(new Blob([Uint8Array.from(atob(s),z=>z.charCodeAt(0))],{type:d.t}));toastEl.hidden=true;
+      const v=document.createElement('dialog');v.className='doc';v.innerHTML=`<div class="ft"><b>${h(d.n)}</b><span class="sp"></span><a class="btn" href="${url}" target="_blank" rel="noopener">فتح كامل</a><a class="btn" href="${url}" download="${h(d.t==='application/pdf'?d.n:d.n.replace(/\.\w+$/,'')+'.jpg')}">تنزيل</a><button type="button">إغلاق</button></div>${d.t==='application/pdf'?`<iframe src="${url}" title="${h(d.n)}"></iframe>`:`<img src="${url}" alt="${h(d.n)}">`}`;
+      v.querySelector('button').onclick=()=>v.close();v.onclose=()=>{v.remove();setTimeout(()=>URL.revokeObjectURL(url),6e4)};document.body.append(v);v.showModal()}catch(e){toast(e.ui||'تعذر فتح الملف')}},
+  docDel:({c,id,u,i})=>{const d=docsOf(c,id,u)?.[i];form('حذف مرفق',`<p>حذف «${h(d.n)}» نهائياً؟ لا يمكن التراجع.</p>`,()=>{saveDoc(c,id,u,{[i]:null}).then(()=>FILES.del(i,d.c)).then(()=>toast('حُذف المرفق')).catch(()=>{})},{ok:'حذف نهائي'})},
   users:()=>self.openUsers?.(),
   print:()=>print(),
   noteOk:({id})=>{save('meta/import',{items:{[id]:null}}).catch(()=>{})},
@@ -219,18 +268,19 @@ const A={
 // نسخة كاملة للنقل بين النسخ: كل المستندات كما هي
 A.exportAll=async()=>{if(!dl)return toast('التنزيل غير متاح في هذا العرض');const data={};for(const c in D)for(const [i,d] of ents(D[c]))data[c+'/'+i]=d;
   try{await dl.save({filename:`بيانات العمارات ${today()}.json`,data:JSON.stringify({app:'aqar',v:1,date:today(),data})});toast('تم حفظ ملف البيانات')}catch{toast('لم يكتمل التنزيل')}};
+A.exportDocs=async()=>{if(!dl)return;toast('جاري تجميع المرفقات…');try{const data=await FILES.all();if(!Object.keys(data).length)return toast('لا توجد مرفقات');await dl.save({filename:`مرفقات العمارات ${today()}.json`,data:JSON.stringify({app:'aqar',v:1,date:today(),data})});toast('تم حفظ نسخة المرفقات')}catch(e){toast(e.ui||'لم يكتمل التنزيل')}};
 A.importAll=()=>{const f=document.createElement('input');f.type='file';f.accept='.json,application/json';f.onchange=async()=>{
   let j;try{j=JSON.parse(await f.files[0].text())}catch{}
-  const L=Object.entries(j?.app==='aqar'&&j.data||{}).filter(([p,d])=>/^(buildings|months|dues|contracts|meta)\/[^/]+$/.test(p)&&d&&typeof d==='object');
+  const L=Object.entries(j?.app==='aqar'&&j.data||{}).filter(([p,d])=>/^(buildings|months|dues|contracts|meta|blobs)\/[^/]+$/.test(p)&&d&&typeof d==='object');
   if(!L.length)return toast('هذا ليس ملف بيانات صادراً من البرنامج');
-  const n=L.filter(([p])=>{const [c,i]=p.split('/');return D[c][i]}).length;
+  const n=L.filter(([p])=>{const [c,i]=p.split('/');return D[c]?.[i]}).length;
   form('استيراد ملف البيانات',`<p>الملف بتاريخ ${dt(j.date)} وفيه ${L.length} سجل.</p>${n?`<p class="hot">سيحل محل ${n} سجل موجود حالياً بنفس العمارة والشهر، ولا يمكن التراجع. نزّل نسخة كاملة أولاً إن كنت غير متأكد.</p>`:''}`,()=>{(async()=>{let k=0;try{for(const [p,d] of L){await db.doc(p).set(d);if(++k%10===0)toast(`تم ${k} من ${L.length}`)}toast(`اكتمل استيراد ${k} سجل`)}catch{toast(`توقف الاستيراد بعد ${k} من ${L.length}. أعد المحاولة بنفس الملف`)}})()},{ok:'استيراد'})};f.click()};
 // ---------- الإكسل: التنسيق كله في excel.js ----------
 const saveX=async(name,make)=>{if(!dl)return toast('التنزيل غير متاح في هذا العرض');toast('جاري تجهيز الملف…');
   try{const d=await make(await XLS.load());if(!d)return toast('لا توجد بيانات لتصديرها في هذه الفترة');
     await dl.save({filename:name.replace(/[\\/:*?"<>|]/g,'-')+(d.zip?'.zip':'.xlsx'),data:new Blob([d.zip||d],{type:d.zip?'application/zip':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})});toastEl.hidden=true}
   catch(e){console.error(e);toast('لم يكتمل التنزيل. تأكد من الاتصال وحاول مرة أخرى')}};
-const xctx=(P=period(),lab=pLab())=>({P,lab,uno,USE,CAT,dn,company:title(),phone:cfg().phone,foot:cfg().foot,open:b=>openSum([b])});
+const xctx=(P=period(),lab=pLab())=>({ownS,P,lab,uno,USE,CAT,dn,company:title(),phone:cfg().phone,foot:cfg().foot,open:b=>openSum([b])});
 const xl=(name,sheets)=>saveX(name,E=>XLS.tables(E,xctx(),sheets));
 // «تنزيل إكسل»: ما هو معروض الآن بنفس العمارة والفترة والتصفية
 A.xPage=()=>{const X=xctx(),all=S.b==='all',bs=all?bids():[S.b],who=all?'كل العمارات':bname(S.b),name=n=>`${n} - ${who} - ${pLab()}`;
@@ -262,13 +312,16 @@ const dueList=bs=>{const t=S.per==='r'&&rget(tok()),o=[];for(const b of bs)for(c
 const txList=bs=>{const P=period(),o=[];for(const x of bs)for(const [,d] of ents(D.months))if(d.b===x)for(const [id,k] of ents(d.tx))if(inP(P,d.m,k.d))o.push([x,d.m,id,k]);return o.sort((a,c)=>(a[3].d||a[1])<(c[3].d||c[1])?-1:1)};
 const rentList=bs=>bs.flatMap(b=>rowsFor(b,period()).map(x=>[b,...x])).filter(([b,u,r,c])=>(S.f==='all'?S.b!=='all'||c.rem||S.q:S.f==='no'?c.rem:c.own>0)&&(!S.q||[uno(b,u),r.t,r.o,bname(b)].join(' ').includes(S.q)));
 function facade(b){
-  const F={};for(const [u,x] of units(b)){const k=u==='shop'?'0':String(x.no).split('/')[0];(F[k]??=[]).push([u,x])}
+  const F={};for(const [u,x] of units(b)){const k=u==='shop'?'الدكان':String(x.no).split('/')[0];(F[k]??=[]).push([u,x])}
   const s=calcMonth(b,S.m);
-  return`<div class="fac"><h3><button class="lnk" style="all:unset;cursor:pointer" ${at('goB',{b})}>${h(bname(b))}</button><span class="sm mut">${s.ok} من ${s.cnt}</span></h3><div class="wall">${Object.keys(F).sort((a,c)=>(+c||0)-(+a||0)).map(k=>`<div class="fl">${F[k].map(([u,x])=>{
-    const r=row0(b,u,S.m),c=r&&calcRow(r,b,u,S.m),st=!c||!c.due&&!c.paid?'':!c.rem?'ok':c.paid?'part':'no',t=`${x.no}: ${({ok:'محصّل',part:'محصّل جزئياً',no:'لم يُحصّل'})[st]||USE[x.use]}`;
+  return`<div class="fac"><h3><button class="lnk" style="all:unset;cursor:pointer" ${at('goB',{b})}>${h(bname(b))}</button><span class="sm mut">${s.ok} من ${s.cnt}</span></h3><div class="wall">${Object.keys(F).sort((a,c)=>(+a||1e9)-(+c||1e9)).map(k=>`<div class="fl"><span class="fn">${+k?`<i>الدور </i>${+k}`:''}</span>${F[k].map(([u,x])=>{
+    const r=row0(b,u,S.m),c=r&&calcRow(r,b,u,S.m),st=!c||!c.due&&!c.paid?'':!c.rem?'ok':c.paid?'part':'no',t=`${x.no}: ${({ok:'محصّل',part:'محصّل جزئياً',no:'لم يُحصّل'})[st]||USE[unitAt(x,S.m).use]||''}`;
     return`<button class="w ${st}${u==='shop'?' shop':''}" title="${h(t)}" aria-label="${h(t)}" ${at('collect',{b,u,m:S.m})}>${h(x.no)}</button>`}).join('')}</div>`).join('')}</div></div>`;
 }
 const key=`<div class="key"><span><i class="ok"></i>محصّل</span><span><i class="no"></i>لم يُحصّل</span><span><i></i>لا يوجد تحصيل</span></div>`;
+const eDays=()=>+cfg().edays||60;
+// دفعات وعقود اقترب موعدها، الأقرب أولاً
+const conAlerts=()=>{const s=addDays(+cfg().days||30),e=addDays(eDays()),o=[];for(const [id,c] of ents(D.contracts)){for(const [i,p] of ents(c.inst))if(!p.d&&p.due&&p.due<=s)o.push({id,c,i,p,on:p.due});if(c.end&&!c.ren&&c.end<=e)o.push({id,c,end:1,on:c.end})}return o.sort((x,y)=>x.on<y.on?-1:1)};
 const kpi=(l,v,c='',n='')=>`<div class="${c}"><span>${l}</span><b class="${c.includes('wide')?'big':''}">${v}</b>${n?`<span>${n}</span>`:''}</div>`;
 const needOpen=(m,bs=bids())=>bs.some(b=>units(b).some(([,x])=>rowFromUnit(x)))&&!bs.some(b=>ents(D.months[mkey(b,m)]?.rows).length)?`<div class="call"><div><h3>${h(mname(m))} لم يُفتح بعد</h3>فتح الشهر يجهّز كشف التحصيل من بيانات الوحدات الحالية، لكل عمارة لم يُفتح لها.</div>${btn('افتح '+h(mname(m)),'openMonth',{m},'p')}</div>`:'';
 
@@ -279,11 +332,10 @@ home:{bar:()=>per(MY),draw(){
   const B=bids(),all=[...B,'office'],P=period(),t=sum(all,P),bal=all.map(b=>[b,balance(b)]),cash=bal.reduce((s,x)=>s+x[1].cash,0),own=bal.reduce((s,x)=>s+x[1].own,0),lab=pLab(),yy=py();
   const row=b=>{const c=sum([b],P),q=balance(b);return{go:at('goB',{b,to:b==='office'?'money':'rent'}),c:[`<b>${h(bname(b))}</b>`,kd(c.rev),kd(c.exp),`<span class="${c.net<0?'hot':''}">${kd(c.net)}</span>`,b==='office'?'':kz(c.rem),kd(q.cash)]}};
   const mx=MN.map((_,i)=>yy+'-'+p2(i+1)).map(m=>[m,sum(all,[m])]),top=Math.max(1,...mx.flatMap(x=>[x[1].rev||0,x[1].exp||0]));
-  const al=[],T=today(),soon=addDays(+cfg().days||30);
+  const T=today(),al=conAlerts().map(a=>a.end?[`<span class="${a.on<T?'hot':''}">${a.on<T?'انتهى':'ينتهي'} عقد ${h(a.c.name)} · ${h(bname(a.c.b))} في ${dt(a.on)}</span>`,btn('تجديد','contract',{ren:a.id})]:[`<span class="${a.on<=T?'hot':''}">دفعة ${h(a.c.name)} · ${h(bname(a.c.b))}: ${kd(a.p.a)} ${a.on<T?'كانت مستحقة':'تستحق'} في ${dt(a.on)}</span>`,btn('سداد','payInst',{id:a.id,i:a.i})]);
   const ar=arrears();if(ar.length)al.push([`متأخرات إيجار وصيانة شهرية ${kd(ar.reduce((s,x)=>s+x.a,0))}`,btn('الكشف','goto',{to:'reports',rep:'arrears'})]);
   let od=0,on=0;for(const [,d] of ents(D.dues))for(const [,r] of ents(d.rows)){const s=dueSum(r);if(s.rem&&(!r.on||r.on<=T)){od+=s.rem;on++}}
   if(od)al.push([`صيانة سنوية مستحقة على ${on} وحدة: ${kd(od)}`,btn('التفاصيل','goto',{to:'annual'})]);
-  for(const [id,c] of ents(D.contracts))for(const [i,p] of ents(c.inst))if(!p.d&&p.due<=soon)al.push([`${h(c.name)} · ${h(bname(c.b))}: ${kd(p.a)} في ${dt(p.due)}`,btn('سداد','payInst',{id,i})]);
   if(!all.some(opening))al.push(['الرصيد الحالي محسوب من حركات البرنامج فقط؛ أدخل الرصيد الافتتاحي لكل عمارة وللمكتب',btn('إدخال','openings',{})]);
   if(own>0.001)al.push([`مبالغ محصلة لم تُحوّل أو معلقة ${kd(own)}`,btn('التفاصيل','goto',{to:'reports',rep:'trust'})]);
   const nt=ents(D.meta.import?.items).length;if(nt)al.push([`${nt} ملاحظة على ملفات الإكسل تحتاج مراجعتك`,btn('مراجعة','goto',{to:'setup'})]);
@@ -292,7 +344,7 @@ home:{bar:()=>per(MY),draw(){
   ${S.per==='m'?`<div class="city">${B.map(facade).join('')}</div>${key}`:''}
   <section><header><h2>نتيجة نشاط ${h(lab)}</h2></header>${tbl(['العمارة',['الإيرادات','n'],['المصروفات','n'],['الصافي','n'],['لم يُحصّل','n'],['الرصيد الحالي','n']],[...B,'office'].map(row),['الإجمالي',kd(t.rev||0),kd(t.exp||0),kd(t.net||0),kd(t.rem||0),kd(cash)])}</section>
   <div class="two"><section><header><h2>إيرادات ومصروفات ${yy}</h2></header><div class="cols" id="cols">${mx.map(([m,c])=>`<div tabindex="0" role="img" data-tip="${h(`${mname(m)}: إيرادات ${f0(c.rev)}، مصروفات ${f0(c.exp)}، صافي ${f0(c.net)}`)}" aria-label="${h(`${mname(m)} إيرادات ${f0(c.rev)} مصروفات ${f0(c.exp)}`)}"><i class="r" style="height:${(c.rev||0)/top*100}%"></i><i class="e" style="height:${(c.exp||0)/top*100}%"></i></div>`).join('')}</div><div class="lab">${MN.map(x=>`<span>${x}</span>`).join('')}</div><div class="tip" id="tip"><div class="key"><span><i class="r"></i>إيرادات</span><span><i class="e"></i>مصروفات</span></div></div></section>
-  <section><header><h2>يحتاج متابعة</h2></header>${al.length?`<ul class="al">${al.slice(0,9).map(x=>`<li><span>${x[0]}</span>${x[1]}</li>`).join('')}</ul>`:'<p class="mut">لا يوجد شيء متأخر.</p>'}</section></div>`}},
+  <section><header><h2>يحتاج متابعة</h2></header>${al.length?`<ul class="al">${al.slice(0,20).map(x=>`<li><span>${x[0]}</span>${x[1]}</li>`).join('')}</ul>`:'<p class="mut">لا يوجد شيء متأخر.</p>'}</section></div>`}},
 
 rent:{bar:()=>selB(1)+per(MY)+`<label>بحث<input id="fq" data-s="q" value="${h(S.q)}" placeholder="اسم أو رقم وحدة"></label>`+seg('f',[['all','الكل'],['no','لم يُحصّل'],['own','لم يُحوّل']])+'',draw(){
   const all=S.b==='all',one=S.per==='m',open=one&&needOpen(S.m,all?bids():[S.b]);if(open)return open;const bs=all?bids():[S.b],P=period(),t=sum(bs,P);for(const k of['due','paid','rem','out','com','mnt','wat','pay'])t[k]||=0;
@@ -300,7 +352,7 @@ rent:{bar:()=>selB(1)+per(MY)+`<label>بحث<input id="fq" data-s="q" value="${h
   const K=`<div class="kpi">${kpi('المستحق',kd(t.due))}${kpi('المحصل',kd(t.paid))}${kpi(S.per==='r'?'المتبقي في آخر الفترة':'المتبقي',kd(t.rem),t.rem?'hot':'')}${kpi('المحول للملاك',kd(t.out))}${kpi('عمولة',kd(t.com))}${kpi('صيانة شهرية وماء',kd(t.mnt+t.wat))}</div>`;
   const add=all?'':`<p class="mut sm">لإضافة تحصيل لوحدة غير موجودة في الكشف، اضغط شباكها في الرسم.</p>`;
   return(!one?K:all?`<div class="city">${bs.map(facade).join('')}</div>${key}<br>${K}`:`<div class="city one">${facade(S.b)}<div class="side">${K}</div></div>${key}`)+
-  `<section><header><h2>${all&&S.f==='all'&&!S.q?'وحدات لم تُحصّل بالكامل':'كشف التحصيل'}</h2><span class="mut">${list.length} وحدة</span></header>${list.length?tbl([...(all?['العمارة']:[]),'الوحدة',...(one?[]:['الشهر']),'المستأجر والمالك',['المستحق','n'],['المحصل','n'],['المتبقي','n'],['عمولة','n'],['صيانة وماء','n'],['صافي المالك','n'],['المحول','n'],['','act']],list.map(([b,u,r,c,m])=>[...(all?[h(bname(b))]:[]),`<button class="lnk" ${at('collect',{b,u,m})}>${h(uno(b,u))}</button>`,...(one?[]:[h(mname(m))]),`${h(r.t||r.o||'-')}${r.t&&r.o?`<small>${h(r.o)}</small>`:''}${r.n?`<small>${h(r.n)}</small>`:''}`,kd(c.due),c.paid?kd(c.paid)+`<small>${dt(r.pd)}</small>`:'',c.rem?`<b class="hot">${kd(c.rem)}</b>`:'',kz(c.com),kz(c.mnt+c.wat),kz(c.pay),c.out?kd(c.out)+`<small>${dt(r.od)}</small>`:'',c.rem?btn(c.paid?'استكمال':'تحصيل','collect',{b,u,m},'s p'):c.own>0&&+r.rent?btn('تم التحويل','xfer',{b,u,m}):'']),all||S.f!=='all'||S.q?null:['الإجمالي',...(one?[]:['']),'',kd(t.due),kd(t.paid),kd(t.rem),kd(t.com),kd(t.mnt+t.wat),kd(t.pay),kd(t.out),'']):'<p class="empty">لا توجد وحدات بهذه الشروط.</p>'}${add}</section>`}},
+  `<section><header><h2>${all&&S.f==='all'&&!S.q?'وحدات لم تُحصّل بالكامل':'كشف التحصيل'}</h2><span class="mut">${list.length} وحدة</span></header>${list.length?tbl([...(all?['العمارة']:[]),'الوحدة',...(one?[]:['الشهر']),'المستأجر والمالك',['المستحق','n'],['المحصل','n'],['المتبقي','n'],['عمولة','n'],['صيانة وماء','n'],['صافي المالك','n'],['المحول','n'],['','act']],list.map(([b,u,r,c,m])=>[...(all?[h(bname(b))]:[]),`<button class="lnk" ${at('collect',{b,u,m})}>${h(uno(b,u))}</button>`,...(one?[]:[h(mname(m))]),`${h(r.t||r.o||'-')}${r.t&&r.o?`<small>${h(r.o)}</small>`:''}${ownS(D.buildings[b]?.units?.[u],m,r.o)?`<small>${h(ownS(D.buildings[b].units[u],m,r.o))}</small>`:''}${r.n?`<small>${h(r.n)}</small>`:''}`,kd(c.due),c.paid?kd(c.paid)+`<small>${dt(r.pd)}</small>`:'',c.rem?`<b class="hot">${kd(c.rem)}</b>`:'',kz(c.com),kz(c.mnt+c.wat),kz(c.pay),c.out?kd(c.out)+`<small>${dt(r.od)}</small>`:'',c.rem?btn(c.paid?'استكمال':'تحصيل','collect',{b,u,m},'s p'):c.own>0&&+r.rent?btn('تم التحويل','xfer',{b,u,m}):'']),all||S.f!=='all'||S.q?null:['الإجمالي',...(one?[]:['']),'',kd(t.due),kd(t.paid),kd(t.rem),kd(t.com),kd(t.mnt+t.wat),kd(t.pay),kd(t.out),'']):'<p class="empty">لا توجد وحدات بهذه الشروط.</p>'}${add}</section>`}},
 
 annual:{bar:()=>selB(1)+per(YY)+seg('f',[['all','الكل'],['no','عليها متبقي']]),draw(){
   const bs=S.b==='all'?bids():[S.b].filter(b=>b!=='office'),L=dueList(bs),has=S.per==='r'||bs.some(b=>D.dues[b+'_'+S.y]),T=today();
@@ -321,7 +373,8 @@ money:{bar:()=>selB(1,1)+per(MY),draw(){
 contracts:{bar:()=>selB(1)+'<span class="sp"></span>'+btn('عقد جديد','contract',{},'p'),draw(){
   const L=ents(D.contracts).filter(([,c])=>S.b==='all'||c.b===S.b),T=today();if(!L.length)return'<p class="empty">أضف عقود صيانة المصاعد والتكييف، والبرنامج يقسّم الدفعات وينبهك قبل موعدها.</p>';
   return L.map(([id,c])=>{const I=ents(c.inst).sort((x,y)=>x[1].due<y[1].due?-1:1),tt=I.reduce((s,x)=>s+x[1].a,0),pp=I.filter(x=>x[1].d).reduce((s,x)=>s+x[1].a,0);
-    return`<section><header><div><h2>${h(bname(c.b))} · ${h(c.name)}</h2><span class="mut">${c.v?h(c.v)+'، ':''}مسدد ${kd(pp)} من ${kd(tt)}، متبقي ${kd(tt-pp)}</span></div>${btn('تعديل العقد','contract',{id})}</header>${tbl(['الدفعة','الاستحقاق',['المبلغ','n'],'السداد',['','act']],I.map(([i,p],n)=>[n+1,`<span class="${!p.d&&p.due<=T?'hot':''}">${dt(p.due)}</span>`,kd(p.a),p.d?dt(p.d):'',p.d?'':btn('سداد','payInst',{id,i},p.due<=T?'s p':'s')]))}${c.n?`<p class="mut sm">${h(c.n)}</p>`:''}</section>`}).join('')}},
+    const left=c.end?Math.round((Date.parse(c.end)-Date.parse(T))/864e5):null;
+    return`<section><header><div><h2>${h(bname(c.b))} · ${h(c.name)}</h2><span class="${left!=null&&left<=eDays()&&!c.ren?'hot':'mut'}">${c.end?`${c.beg?`من ${dt(c.beg)} `:''}${left<0?'انتهى في':'ينتهي في'} ${dt(c.end)}${c.ren?'، تم تجديده':left<0?'':`، باقٍ ${left} يوم`}`:'تاريخ انتهاء العقد غير مسجل'}</span><br><span class="mut">${c.v?h(c.v)+'، ':''}${c.ph?`<bdi>${h(c.ph)}</bdi>، `:''}مسدد ${kd(pp)} من ${kd(tt)}، متبقي ${kd(tt-pp)}</span></div><div class="chips" style="margin:0">${docBtn('contracts',id)}${c.end&&!c.ren&&left<=eDays()?btn('تجديد العقد','contract',{ren:id},'p'):''}${btn('تعديل العقد','contract',{id},'')}</div></header>${tbl(['الدفعة','الاستحقاق',['المبلغ','n'],'السداد',['','act']],I.map(([i,p],n)=>[n+1,`<span class="${!p.d&&p.due<=T?'hot':''}">${dt(p.due)}</span>`,kd(p.a),p.d?dt(p.d):'',p.d?'':btn('سداد','payInst',{id,i},p.due<=T?'s p':'s')]))}${c.n?`<p class="mut sm">${h(c.n)}</p>`:''}</section>`}).join('')}},
 
 reports:{bar:()=>{const R=S.rep,fin=FIN.includes(R),o=l=>l.map(([k,t])=>`<option value="${k}"${k===R?' selected':''}>${t}</option>`).join('');
   return`<label>التقرير<select id="fr" data-s="rep"><optgroup label="القوائم المالية">${o([['income','قائمة الدخل'],['sheet','الميزانية (المركز المالي)'],['flow','حركة الخزينة'],['trial','ميزان المراجعة']])}</optgroup><optgroup label="نشاط العمارات">${o([['result','نتيجة النشاط الشهرية'],['compare','مقارنة العمارات'],['costs','تحليل المصروفات']])}</optgroup><optgroup label="الملاك والتحصيل">${o([['owner','كشف حساب مالك'],['arrears','المتأخرات'],['trust','مبالغ لم تُحوّل'],['partners','نصيب الشركاء']])}</optgroup></select></label>`
@@ -332,12 +385,12 @@ reports:{bar:()=>{const R=S.rep,fin=FIN.includes(R),o=l=>l.map(([k,t])=>`<option
 
 setup:{bar:()=>selB(0)+btn('بيانات العمارة','bld',{id:S.b},'')+btn('لصق من إكسل','paste',{b:S.b},'')+btn('وحدة جديدة','unit',{b:S.b},'')+'<span class="sp"></span>'+btn('نسخة كاملة','exportAll',{},'')+btn('استيراد نسخة','importAll',{},'')+btn('عمارة جديدة','bld',{},'p'),draw(){
   const b=S.b,x=D.buildings[b];if(!x)return'<p class="empty">أضف أول عمارة.</p>';const N=ents(D.meta.import?.items).sort((p,q)=>p[1].b<q[1].b?-1:1);
-  return`<p>${h(x.area)}، ${units(b).length} وحدة، العمولة ${kd(x.com)}، الرصيد الافتتاحي ${kd(x.open||0)}</p>${tbl(['الوحدة','الوضع','المالك','المستأجر',['الإيجار','n'],['العمولة','n'],['صيانة شهرية','n'],['صيانة سنوية','n'],['تكييف','n'],['','act']],units(b).map(([u,z])=>[`<b>${h(z.no)}</b>`,h(USE[z.use]),`${h(z.o)}${z.ph?`<small><bdi>${h(z.ph)}</bdi></small>`:''}`,h(z.t),kz(z.rent),z.use==='managed'?kz(z.com):'',kz(z.mnt),kz(z.ann),kz(z.ac),btn('تعديل','unit',{b,id:u})]))}
+  return`<p>${h(x.area)}، ${units(b).length} وحدة، العمولة ${kd(x.com)}، الرصيد الافتتاحي ${kd(x.open||0)}</p>${tbl(['الوحدة','الوضع','المالك','المستأجر',['الإيجار','n'],['العمولة','n'],['صيانة شهرية','n'],['صيانة سنوية','n'],['تكييف','n'],['','act']],units(b).map(([u,z])=>[`<b>${h(z.no)}</b>`,h(USE[z.use]),`${h(z.o)}${z.ph?`<small><bdi>${h(z.ph)}</bdi></small>`:''}${ownS(z,'9999-12')?`<small>${h(ownS(z,'9999-12'))}</small>`:''}`,h(z.t),kz(z.rent),z.use==='managed'?kz(z.com):'',kz(z.mnt),kz(z.ann),kz(z.ac),`<span class="chips" style="margin:0;flex-wrap:nowrap">${btn('تعديل','unit',{b,id:u})}${docBtn('buildings',b,u).replace('class=""','class="s"')}</span>`]))}
   ${N.length?`<section><header><h2>ملاحظات على ملفات الإكسل</h2><span class="mut">${N.length}</span></header>${tbl(['العمارة','الوحدة','الشهور','الملاحظة',['','act']],N.map(([id,n])=>[h(bname(n.b)),h(n.u),(n.ms||[]).length===12?'كل السنة':h((n.ms||[]).map(m=>MN[+m.slice(5)-1]).join('، ')),h(n.t),btn('تمت','noteOk',{id})]))}</section>`:''}`}},
 options:{bar:()=>'',draw(){const c=cfg(),li=(l,v)=>`<li><span class="mut">${l}</span><b>${v}</b></li>`;
-  return`<div class="two opt"><div><section><header><h2>بيانات عامة</h2>${btn('تعديل','general',{})}</header><ul class="al">${li('اسم المكتب أو الشركة',h(title()))}${li('الهاتف',h(c.phone||'-'))}${li('العملة',h(money()))}${li('العمولة الافتراضية لعمارة جديدة',kd(c.com??5))}${li('التنبيه قبل موعد الدفعات',(+c.days||30)+' يوم')}${li('سطر أسفل الإيصال والتقارير',h(c.foot||'-'))}</ul></section>
+  return`<div class="two opt"><div><section><header><h2>بيانات عامة</h2>${btn('تعديل','general',{})}</header><ul class="al">${li('اسم المكتب أو الشركة',h(title()))}${li('الهاتف',h(c.phone||'-'))}${li('العملة',h(money()))}${li('العمولة الافتراضية لعمارة جديدة',kd(c.com??5))}${li('التنبيه قبل موعد الدفعات',(+c.days||30)+' يوم')}${li('التنبيه قبل انتهاء العقود',eDays()+' يوم')}${li('سطر أسفل الإيصال والتقارير',h(c.foot||'-'))}</ul></section>
   <section><header><h2>الأرصدة الافتتاحية</h2>${btn('تعديل','openings',{})}</header><ul class="al">${[...bids(),'office'].map(b=>li(h(bname(b)),kd(opening(b)))).join('')}${li('الإجمالي',kd(openSum([...bids(),'office'])))}</ul></section>
-  <section><header><h2>النسخ الاحتياطي</h2></header><p>«نسخة كاملة» تحفظ كل البيانات في ملف يمكن استيراده لاحقاً. الاستيراد يستبدل السجلات الموجودة بنفس العمارة والشهر.</p><div class="chips">${btn('نسخة كاملة','exportAll',{},'')}${btn('استيراد نسخة','importAll',{},'')}${btn('نسخة إكسل','backup',{},'')}</div></section>
+  <section><header><h2>النسخ الاحتياطي</h2></header><p>«نسخة كاملة» تحفظ كل البيانات في ملف يمكن استيراده لاحقاً، و«نسخة المرفقات» تحفظ صور العقود والبطاقات في ملف منفصل. الاستيراد يستبدل السجلات الموجودة بنفس العمارة والشهر.</p><div class="chips">${btn('نسخة كاملة','exportAll',{},'')}${self.FILES?btn('نسخة المرفقات','exportDocs',{},''):''}${btn('استيراد نسخة','importAll',{},'')}${btn('نسخة إكسل','backup',{},'')}</div></section>
   ${self.openUsers?`<section><header><h2>المستخدمون</h2></header><p>أضف زميلاً أو غيّر صلاحيته.</p>${btn('إدارة المستخدمين','users',{},'')}</section>`:''}
   <section><header><h2>العمارات</h2></header><p>العمولة والصيانة والإيجار تُعدّل لكل عمارة ولكل وحدة.</p>${btn('العمارات والوحدات','goto',{to:'setup'},'')}</section></div>
   <section><header><h2>أنواع المصروفات</h2>${btn('نوع جديد','cat',{})}</header><ul class="al">${catInfo().map(x=>`<li><span${x.off?' class="mut"':''}>${h(x.n)}${x.off?' (مخفي)':''}</span>${btn('تعديل','cat',{k:x.k})}</li>`).join('')}</ul></section></div>`}},
@@ -416,7 +469,7 @@ const annBase=(b,y)=>{const rows={};for(const [u,x] of units(b))if(+x.ann||+x.ac
 // يفحص كل البنود بالترتيب على نسخة عمل، ويرجع ملاحظات كل بند [النص، المستوى] وما سيُكتب في كل مستند. المستوى: 2 يمنع التسجيل، 1 يحتاج تأكيد، 0 للعلم
 function scPlan(items,init){
   const W={},N={},mon=(b,m)=>{const k='months/'+mkey(b,m);if(W[k])return W[k];const d=D.months[mkey(b,m)],w=W[k]={b,m,rows:{},tx:{},old:d,ids:[],R:{...d?.rows},T:{...d?.tx}};
-      if(!ents(w.R).length&&b!=='office'){for(const [u,x] of units(b)){const r=rowFromUnit(x);if(r)w.R[u]=r}w.opened={...w.R}}return w},
+      if(!ents(w.R).length&&b!=='office'){Object.assign(w.R,openRows(b,m));w.opened={...w.R}}return w},
     yr=(b,y)=>{const k='dues/'+b+'_'+y;if(W[k])return W[k];const d=D.dues[b+'_'+y],w=W[k]={b,y,rows:{},old:d,ids:[],R:{...d?.rows}};if(!d)w.opened=w.R=annBase(b,y);return w};
   for(const it of [...items].sort((x,y)=>SO.indexOf(x.k)-SO.indexOf(y.k))){
     const n=N[it.id]=[],a=r3(it.a),say=(t,l=1)=>n.push([t,l]);let put=null;
@@ -555,10 +608,10 @@ view.addEventListener('change',e=>{const i=e.target.id;if(i==='sb')SC.b=e.target
 // ---------- الرسم ----------
 function fix(){const need=tab==='setup'||tab==='annual'||tab==='rent'||tab==='contracts';if(S.b!=='all'&&S.b!=='office'&&!D.buildings[S.b])S.b='all';if(need&&S.b==='office')S.b='all';if(tab==='setup'&&S.b==='all')S.b=bids()[0]||'all';if(tab==='reports'&&!['result','costs',...FIN].includes(S.rep)&&S.b==='office')S.b='all';if(tab==='annual'&&S.f==='own')S.f='all'}
 function body(){if(ready<5)return;dirty();$('h1').textContent=title();fix();view.innerHTML=V[tab].draw()}
-function draw(){$('#nav').innerHTML=TABS.map(([k,t])=>`<a href="#${k}"${k===tab?' aria-current="page"':''}>${t}</a>`).join('');if(ready<5)return;fix();{const x=V[tab].bar();bar.innerHTML=x+(x.includes('class="sp"')?'':'<span class="sp"></span>')+`<div class="xl">${btn('تنزيل إكسل','xPage',{},'')}${bids().length?btn('ملف إكسل كامل','xFile',{},''):''}</div>`}body();snap()}
+function draw(){$('#nav').innerHTML=TABS.map(([k,t])=>`<a href="#${k}"${k===tab?' aria-current="page"':''}>${t}${k==='contracts'&&ready>4&&conAlerts().length?` <b class="bdg" title="مواعيد قريبة">${conAlerts().length}</b>`:''}</a>`).join('');if(ready<5)return;fix();{const x=V[tab].bar();bar.innerHTML=x+(x.includes('class="sp"')?'':'<span class="sp"></span>')+`<div class="xl">${btn('تنزيل إكسل','xPage',{},'')}${bids().length?btn('ملف إكسل كامل','xFile',{},''):''}</div>`}body();snap()}
 function route(){const k=location.hash.slice(1);tab=V[k]?k:'home';draw();$('#nav [aria-current]')?.scrollIntoView({block:'nearest',inline:'center'});scrollTo(0,0)}
 addEventListener('hashchange',route);
-document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const{a,...o}=t.dataset;if(['collect','due','tx','move','contract','payInst','bld','unit','paste','general','openings','cat'].includes(a))cur={a,o};A[a]?.(o)});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const{a,...o}=t.dataset;if(['collect','due','tx','move','contract','payInst','bld','unit','paste','general','openings','cat'].includes(a)&&!o.ren)cur={a,o};A[a]?.(o)});
 let qt;bar.addEventListener('input',e=>{const k=e.target.dataset.s;if(k!=='q')return;S.q=e.target.value.trim();clearTimeout(qt);qt=setTimeout(body,180)});
 bar.addEventListener('change',e=>{const k=e.target.dataset.s,v=e.target.value;if(!k||k==='q')return;if(k==='from'||k==='to'){if(!(v>='2000-01-01'&&v<='2099-12-31'))return;S.from=rget(tok()).a;S.to=rget(tok()).z;S[k]=v;keep();body();snap();return}if(k==='mm')S.m=S.y+'-'+v;else if(k==='y'){S.y=+v;S.m=v+S.m.slice(4)}else S[k]=v;keep();draw()});
 const tip=e=>{const t=e.target.closest?.('[data-tip]'),el=$('#tip');if(t&&el)el.textContent=t.dataset.tip};view.addEventListener('pointerover',tip);view.addEventListener('focusin',tip);
