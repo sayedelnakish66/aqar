@@ -111,7 +111,7 @@ const paysOf=(r,ac)=>ents(r.pays).map(e=>e[1]).filter(p=>(p.k==='ac')===ac);
 const Q={head:'FFD3E0E5',band:'FFF4F8F9',bar:'FFC3D4DB',ink:'FF1F3A46',line:'FF7D929B'};
 function dueSheet(wb,x,b,y,rows,ac,name,src){
   const R=src?rows:rows.filter(([,,r])=>ac?+r.ac||paysOf(r,true).length:+r.due||paysOf(r,false).length);if(!R.length)return;
-  const H=[['مسلسل',9],['تاريخ\nالاستحقاق',13],['تاريخ\nالتحصيل',13],['اسم المالك',29],['رقم التليفون',13],['قيمة\nالصيانة',11],['المبلغ المحصل',17],['المتبقي',11],['ملاحظات',42]],n=H.length,N0=R.length,z=2+N0;
+  const H=[['مسلسل',9],['تاريخ\nالاستحقاق',13],['تاريخ\nالسداد',14],['اسم المالك',29],['رقم التليفون',13],['قيمة\nالصيانة',11],['المبلغ المحصل',17],['المتبقي',11],['ملاحظات',42]],n=H.length,N0=R.length,z=2+N0;
   const ws=addSheet(wb,name,{freeze:2});ws.pageSetup.fitToHeight=1;ws.columns=H.map(h=>({width:h[1]}));
   const hide=v=>nf(v)+';-'+nf(v)+';;',style=(k,c,o={})=>{const t={style:'thin',color:{argb:Q.line}},m={style:'medium',color:{argb:Q.ink}};k.border={top:o.top?m:t,bottom:o.bot?m:t,right:c===n?t:t,left:t};if(c===1)k.border={...k.border,right:m};if(c===n)k.border={...k.border,left:m};return k};
   // ارتفاع الصف يُحسب ليملأ الجدول الصفحة بدون أن يتجاوزها
@@ -119,9 +119,9 @@ function dueSheet(wb,x,b,y,rows,ac,name,src){
   const page=H.reduce((a,h)=>a+h[1]*5.25+3.75,0)*1.38-50-42-36,h1=Math.max(22,Math.min(32,(page-two*10)/N0));
   band(ws,1,n,`${ac?'صيانة التكييف':'الصيانة السنوية'}  ${bname(b)}  -  ${y}`,{fill:C.white,sz:22,b:1,h:50});for(let c=1;c<=n;c++)style(ws.getCell(1,c),c,{top:1,bot:1});
   H.forEach((t,i)=>style(put(ws,2,i+1,t[0],{fill:Q.head,b:1,sz:13}),i+1,{bot:1}));ws.getRow(2).height=42;const T=[0,0,0];
-  R.forEach((row,i)=>{const [u,z,d]=row,r=3+i,P=paysOf(d,ac),val=ac?+d.ac||0:+d.due||0,all=r3(P.reduce((a,p)=>a+p.a,0)),rem=Math.max(0,r3(val-all)),last=P.map(p=>p.d||'').sort().pop()||'';T[0]+=val;T[1]+=all;T[2]+=rem;
+  R.forEach((row,i)=>{const [u,z,d]=row,r=3+i,P=paysOf(d,ac),val=ac?+d.ac||0:+d.due||0,all=r3(P.reduce((a,p)=>a+p.a,0)),rem=Math.max(0,r3(val-all)),last=lastPay(b,u,d,ac).t;T[0]+=val;T[1]+=all;T[2]+=rem;
     const paid=src?f(`${q(src.ws.name)}!${L(src.iS)}${r}`,all):all||'';
-    [z.no||x.uno(b,u),d.on||'',last,z.o||'',z.ph||'',val,paid,f(`MAX(0,F${r}-G${r})`,rem),d.n||''].forEach((v,c)=>{const k=style(put(ws,r,c+1,v,{fill:i%2?Q.band:C.white,sz:c===8?12:13,b:c===0||c===6||(c===7&&rem>0),al:c===3||c===8?'right':'center'}),c+1);if(c===6)k.numFmt=hide(all)});
+    [z.no||x.uno(b,u),d.on||'',last,z.o||'',z.ph||'',val,paid,f(`MAX(0,F${r}-G${r})`,rem),d.n||''].forEach((v,c)=>{const k=style(put(ws,r,c+1,v,{fill:i%2?Q.band:C.white,sz:c===8||c===2?12:13,b:c===0||c===6||(c===7&&rem>0),al:c===3||c===8?'right':'center'}),c+1);if(c===6)k.numFmt=hide(all)});
     ws.getRow(r).height=lines(row)>1?Math.max(h1,34):h1});
   for(let c=1;c<=n;c++){const k=style(put(ws,z+1,c,c===1?`الإجمالي (${N0} وحدة)`:c>=6&&c<=8?sumf(c,3,z,T[c-6]):'',{fill:Q.bar,b:1,sz:15}),c,{top:1,bot:1});if(c===7)k.numFmt=hide(T[1])}ws.mergeCells(z+1,1,z+1,5);ws.getRow(z+1).height=36;
 }
@@ -130,11 +130,11 @@ function dues(wb,x,b,y,rows,ms,o={}){
   const build=(ac)=>{
     const R=rows.filter(([,,r])=>ac?+r.ac||paysOf(r,true).length:+r.due||paysOf(r,false).length);if(!R.length)return;
     const inn=(u,p)=>inP(x.P,p.m,payD(b,{...p,u})),M=ms.filter(m=>R.some(([u,,r])=>paysOf(r,ac).some(p=>p.m===m&&inn(u,p)))||ms.length<=12),rest=R.some(([u,,r])=>paysOf(r,ac).some(p=>!(inn(u,p)&&M.includes(p.m))));
-    const yrs=new Set(M.map(m=>m.slice(0,4))).size>1,H=['مسلسل','تاريخ\nاستحقاق\nالصيانة','تاريخ تحصيل\nالصيانة','اسم المالك','رقم التليفون','قيمة الصيانة',...M.map(m=>yrs?mname(m).replace(' ','\n'):MO[+m.slice(5)-1]),...(rest?['خارج\nالفترة']:[]),'إجمالي\nالمدفوع','المتبقي بعد\nالتحصيل','حالة السداد','ملاحظات'],n=H.length;
+    const yrs=new Set(M.map(m=>m.slice(0,4))).size>1,H=['مسلسل','تاريخ\nاستحقاق\nالصيانة','تاريخ سداد\nالصيانة','اسم المالك','رقم التليفون','قيمة الصيانة',...M.map(m=>yrs?mname(m).replace(' ','\n'):MO[+m.slice(5)-1]),...(rest?['خارج\nالفترة']:[]),'إجمالي\nالمدفوع','المتبقي بعد\nالتحصيل','حالة السداد','ملاحظات'],n=H.length;
     const ws=addSheet(wb,big(ac?'تحصيلات صيانة التكييف':'تحصيلات الصيانة'),{land:1,freeze:2});ws.columns=H.map((_,i)=>({width:[9,13,14,29,13,12][i]??(i<n-4?8.5:[12,13,19,28][i-n+4])}));
     top(ws,n,`تحصيل ${ac?'صيانة التكييف':'الصيانة السنوية'} ${bname(b)} - ${y}`,26);headRow(ws,2,H);const iS=n-3,Tm=Array(n+1).fill(0);let r=3;
     R.forEach(([u,z,d],i)=>{
-      const P=paysOf(d,ac),val=ac?+d.ac||0:+d.due||0,g=M.map(m=>r3(P.filter(p=>p.m===m&&inn(u,p)).reduce((s,p)=>s+p.a,0))),all=r3(P.reduce((s,p)=>s+p.a,0)),last=P.map(p=>p.d||'').sort().pop()||'';
+      const P=paysOf(d,ac),val=ac?+d.ac||0:+d.due||0,g=M.map(m=>r3(P.filter(p=>p.m===m&&inn(u,p)).reduce((s,p)=>s+p.a,0))),all=r3(P.reduce((s,p)=>s+p.a,0)),last=lastPay(b,u,d,ac).t;
       const v=[z.no||x.uno(b,u),d.on||'',last,z.o||'',z.ph||'',val,...g.map(a=>a||''),...(rest?[r3(all-g.reduce((s,a)=>s+a,0))||'']:[])],rem=r3(val-all);
       v.push(f(`SUM(G${r}:${L(iS-1)}${r})`,all),rem<0?0:f(`F${r}-${L(iS)}${r}`,rem),f(`IF(${L(iS+1)}${r}<=0,"تم السداد","لم يتم السداد")`,rem>0?'لم يتم السداد':'تم السداد'),d.n||'');
       v.forEach((a,c)=>{put(ws,r,c+1,a,{fill:zebra(i),sz:11,al:c===3||c===n-1?'right':'center',edge:edge(c+1,n),red:rem>0&&(c===iS||c===iS+1)});Tm[c+1]+=typeof a==='number'?a:a?.formula&&typeof a.result==='number'?a.result:0});ws.getRow(r++).height=23});
