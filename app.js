@@ -67,9 +67,35 @@ const seg=(k,l)=>`<div class="seg" role="group">${l.map(([v,t])=>`<button data-a
 const inp=(n,l,v,o={})=>`<label${o.full?' class="full"':''}>${l}<input id="d_${n}" name="${n}" value="${h(v??'')}" ${o.t==='date'?'type="date"':o.t==='text'?'type="text"':'inputmode="decimal" dir="ltr"'} ${o.x||''} autocomplete="off"></label>`;
 const sel=(n,l,o,v)=>`<label>${l}<select id="d_${n}" name="${n}">${opt(o,v)}</select></label>`;
 const ck=(n,l,v)=>`<label class="ck full"><input type="checkbox" id="d_${n}" name="${n}"${v?' checked':''}>${l}</label>`;
+// ترتيب الجداول: ضغطة تصاعدي، ثانية تنازلي، ثالثة ترجع للترتيب الأصلي
+const SRT={},coll=new Intl.Collator('ar',{numeric:true});
+const soBtn=(l,c,d=0)=>`<button type="button" class="so" ${c?`data-ord="${c}" `:''}data-d="${d}" title="ترتيب حسب ${h(l)}">${h(l)}<i aria-hidden="true"></i></button>`;
+const soNext=(o,c)=>o?.c!==c?{c,d:1}:o.d===1?{c,d:-1}:null;
+// قيمة المقارنة: مبلغ، تاريخ، شهر، أو نص (ساره 2 قبل ساره 10)
+const soVal=(v,num)=>{if(typeof v==='number')return v;v=String(v??'').trim();
+  if(num){const n=v===''||v==='-'?0:+v.replace(/,/g,'');return isNaN(n)?null:n}
+  if(!v||v==='-'||v==='غير محدد')return null;
+  let m=v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(m)return m[3]*1e4+m[2]*100+ +m[1];
+  m=v.match(/^(\d{4})-(\d\d)-(\d\d)$/);if(m)return m[1]*1e4+m[2]*100+ +m[3];
+  m=v.match(/^(\S+) (\d{4})(?: \((\d+) - \d+\))?$/);if(m&&MN.includes(m[1]))return m[2]*1e4+(MN.indexOf(m[1])+1)*100+ +(m[3]||0);
+  return v};
+const soCmp=(a,b,d)=>a===null||b===null?(a===null)-(b===null):d*(typeof a!==typeof b?(typeof a==='number'?-1:1):typeof a==='number'?a-b:coll.compare(a,b));
+const soKey=t=>[tab,tab==='contracts'?S.cv||'':tab==='reports'?S.rep:'',...[...t.tHead.rows[0].cells].map(x=>x.textContent)].join('|');
+const soText=td=>{const x=td.cloneNode(true);x.querySelectorAll('small').forEach(e=>e.remove());return x.textContent};
+function soApply(t){if(!t.tHead?.querySelector('.so'))return;const o=SRT[soKey(t)],B=t.tBodies[0],R=[...B.rows];R.forEach((r,i)=>r._i??=i);let c=-1;
+  [...t.tHead.rows[0].cells].forEach((x,i)=>{const b=x.querySelector('.so');if(!b)return;const on=o?.c===x.textContent;if(on)c=i;b.dataset.d=on?o.d:0;on?x.setAttribute('aria-sort',o.d>0?'ascending':'descending'):x.removeAttribute('aria-sort')});
+  if(c>=0){const n=t.tHead.rows[0].cells[c].classList.contains('n');R.forEach(r=>r._v=soVal(soText(r.cells[c]),n));R.sort((x,y)=>soCmp(x._v,y._v,o.d)||x._i-y._i)}else R.sort((x,y)=>x._i-y._i);
+  B.append(...R)}
+const soAll=()=>document.querySelectorAll('#view table,#dlg table').forEach(soApply);
+// التنزيل بنفس ترتيب الشاشة
+const soSheets=l=>{const t=view.querySelector('table'),o=t&&t.tHead.querySelector('.so')&&SRT[soKey(t)];if(!o||!l.length)return l;const [n,x]=l[0],hs=x.head.map(a=>[].concat(a)[0]);let c=hs.indexOf(o.c);if(c<0)c=hs.indexOf({'المستأجر والمالك':'المستأجر','عمولة':'العمولة'}[o.c]);
+  if(c<0||Object.keys(x.kinds||{}).length)return l;const num=Array.isArray(x.head[c]);return[[n,{...x,rows:x.rows.map((r,i)=>[soVal(r[c],num),i,r]).sort((a,b)=>soCmp(a[0],b[0],o.d)||a[1]-b[1]).map(a=>a[2])}],...l.slice(1)]};
+document.addEventListener('click',e=>{const b=e.target.closest('.so');if(!b)return;
+  if(b.dataset.ord){const c=b.dataset.ord;SRT.cards=soNext(SRT.cards,c);body();view.querySelector(`[data-ord="${c}"]`)?.focus();return}
+  const t=b.closest('table'),k=soKey(t);SRT[k]=soNext(SRT[k],b.closest('th').textContent);soAll()});
 // جدول: الرأس [نص، رقم؟]، والخلايا HTML جاهز
 const tbl=(head,rows,foot,cls='stack')=>{const H=head.map(x=>Array.isArray(x)?x:[x]);const tr=(r,c='')=>`<tr${c}>${r.map((x,i)=>`<td data-l="${h(H[i]?.[0])}"${H[i]?.[1]?` class="${H[i][1]}"`:''}>${x??''}</td>`).join('')}</tr>`;
-  return`<div class="scroll"><table class="${cls}"><thead><tr>${H.map(x=>`<th${x[1]?` class="${x[1]}"`:''}>${h(x[0])}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>r.go?tr(r.c,` class="${r.cls??'go'}" ${r.go}`):tr(r)).join('')}</tbody>${foot?`<tfoot>${tr(foot)}</tfoot>`:''}</table></div>`};
+  const so=rows.length>1&&!rows.some(r=>r.cls);return`<div class="scroll"><table class="${cls}"><thead><tr>${H.map(x=>`<th${x[1]?` class="${x[1]}"`:''}>${so&&x[0]?soBtn(x[0]):h(x[0])}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>r.go?tr(r.c,` class="${r.cls??'go'}" ${r.go}`):tr(r)).join('')}</tbody>${foot?`<tfoot>${tr(foot)}</tfoot>`:''}</table></div>`};
 const at=(a,o={})=>`data-a="${a}" `+Object.entries(o).map(([k,v])=>`data-${k}="${h(v)}"`).join(' ');
 const btn=(t,a,o,c='s')=>`<button type="button" class="${c}" ${at(a,o)}>${t}</button>`;
 
@@ -287,8 +313,9 @@ const saveX=async(name,make)=>{const pdf=wantPdf;if(!dl)return toast('التنز
   catch(e){console.error(e);toast('لم يكتمل التنزيل. تأكد من الاتصال وحاول مرة أخرى')}};
 const xctx=(P=period(),lab=pLab())=>({ownS,P,lab,uno,USE,CAT,dn,company:title(),phone:cfg().phone,foot:cfg().foot,open:b=>openSum([b])});
 const xl=(name,sheets)=>saveX(name,E=>XLS.tables(E,xctx(),sheets));
+const xl0=xl;
 // «تنزيل إكسل»: ما هو معروض الآن بنفس العمارة والفترة والتصفية
-A.xPage=()=>{const X=xctx(),all=S.b==='all',bs=all?bids():[S.b],who=all?'كل العمارات':bname(S.b),name=n=>`${n} - ${who} - ${pLab()}`;
+A.xPage=()=>{const xl=(n,l)=>xl0(n,soSheets(l));const X=xctx(),all=S.b==='all',bs=all?bids():[S.b],who=all?'كل العمارات':bname(S.b),name=n=>`${n} - ${who} - ${pLab()}`;
   if(tab==='options')return A.backup();
   if(tab==='scan'){const {N:Q}=scPlan(SC.items);return xl('مسودة الدفتر '+today(),SC.items.length?[['مسودة الدفتر',{title:'بنود مقروءة من الدفتر',head:['النوع','العمارة','الشهر','الوحدة','البيان',['المبلغ',N],'التاريخ','ملاحظات'],rows:SC.items.map(x=>[SK[x.k]||'',x.b?bname(x.b):'',/^\d{4}-\d\d$/.test(x.m)?mname(x.m):'',UK.has(x.k)?(x.u&&uno(x.b,x.u))||x.no||'':'',x.s||x.who||CAT[x.cat]||'',r3(x.a),x.d||'',Q[x.id].map(z=>z[0]).join('، ')])}]]:[])}
   if(tab==='reports'){const r=REP[S.rep]();return xl(r.title,r.rows.length?[[r.title,r]]:[])}
@@ -416,9 +443,9 @@ contracts:{bar:()=>selB(1)+`<label>نوع العقد<select id="fct" data-s="ct"
   if(S.cv==='miss'){const L=conMiss();return L.length?tbl(['العمارة','النوع','الناقص',['','act']],L.map(x=>[`<b>${h(bname(x.b))}</b>`,h(CT.find(z=>z[0]===x.t)[1]),h(x.w.join('، ')),x.id?`<span class="chips" style="margin:0;flex-wrap:nowrap">${x.w.some(w=>w!=='نسخة العقد')?btn('استكمال','contract',{id:x.id}):''}${docBtn('contracts',x.id).replace('class=""','class="s"')}</span>`:btn('إضافة عقد','contract',{nb:x.b,nt:x.t})])):'<p class="empty">بيانات العقود مكتملة.</p>'}
   if(cvOn()){const L=conNext(),T=today(),P=L.filter(x=>!x.fire),pp=P.filter(x=>x.pd).reduce((s,x)=>s+x.a,0),tt=P.reduce((s,x)=>s+x.a,0);if(!L.length)return cvN()&&S.ct==='fire'?'<p class="empty">عقود المطافي بدون دفعات. اختر «الدفعة القادمة» لعرض تواريخ انتهائها.</p>':'<p class="empty">لا توجد دفعات بهذا الاختيار.</p>';
     return(cvN()?`<p class="mut">${h(cvName())}: المسدد ${kd(pp)}، المتبقي ${kd(tt-pp)}</p>`:'')+tbl(['العمارة','النوع','الدفعة','تاريخ الاستحقاق',['المبلغ','n'],'الحالة',['','act']],L.map(x=>[`<b>${h(bname(x.c.b))}</b>`,`${h(ctName(x.c))}<small>${h(x.c.v||'')}</small>`,x.fire?'بدون دفعات':x.no,dt(x.on)||'<span class="mut">غير محدد</span>',x.fire?'':kd(x.a),`<span class="${x.on&&x.on<T&&!x.pd?'hot':'mut'}">${conSt(x)}</span>`,x.pd?'':x.fire?btn('تجديد','contract',{ren:x.id}):x.on?btn('سداد','payInst',{id:x.id,i:x.i}):btn('تحديد الموعد','contract',{id:x.id})]),P.length?['الإجمالي','','','',kd(P.reduce((s,x)=>s+x.a,0)),'','']:null)}
-  const ob=bids(),ot=CT.map(x=>x[0]),L=ents(D.contracts).filter(([,c])=>(S.b==='all'||c.b===S.b)&&(!ctOn()||c.type===S.ct)).sort(([,x],[,y])=>ob.indexOf(x.b)-ob.indexOf(y.b)||ot.indexOf(x.type)-ot.indexOf(y.type)||((x.end||'')<(y.end||'')?1:-1)),T=today();if(!L.length)return ctOn()&&ents(D.contracts).length?'<p class="empty">لا توجد عقود من هذا النوع.</p>':'<p class="empty">أضف عقود صيانة المصاعد والتكييف، والبرنامج يقسّم الدفعات وينبهك قبل موعدها.</p>';
+  const ob=bids(),ot=CT.map(x=>x[0]),L=ents(D.contracts).filter(([,c])=>(S.b==='all'||c.b===S.b)&&(!ctOn()||c.type===S.ct)).sort(([,x],[,y])=>ob.indexOf(x.b)-ob.indexOf(y.b)||ot.indexOf(x.type)-ot.indexOf(y.type)||((x.end||'')<(y.end||'')?1:-1)),T=today();const co=SRT.cards,cv={b:c=>bname(c.b),t:c=>ctName(c),beg:c=>c.beg,end:c=>c.end};if(co)L.sort(([,x],[,y])=>soCmp(soVal(cv[co.c](x)),soVal(cv[co.c](y)),co.d));if(!L.length)return ctOn()&&ents(D.contracts).length?'<p class="empty">لا توجد عقود من هذا النوع.</p>':'<p class="empty">أضف عقود صيانة المصاعد والتكييف، والبرنامج يقسّم الدفعات وينبهك قبل موعدها.</p>';
   const all=L.flatMap(([,c])=>insts(c).map(x=>x[1])),ta=all.reduce((s,p)=>s+p.a,0),tp=all.filter(p=>p.d).reduce((s,p)=>s+p.a,0);
-  return(L.length>1?`<p class="mut">${L.length} عقد${all.length?`، الإجمالي ${kd(ta)}، المسدد ${kd(tp)}، المتبقي ${kd(ta-tp)}`:''}</p>`:'')+L.map(([id,c])=>{const I=insts(c),tt=I.reduce((s,x)=>s+x[1].a,0),pp=I.filter(x=>x[1].d).reduce((s,x)=>s+x[1].a,0);
+  return(L.length>1?`<p class="mut">${L.length} عقد${all.length?`، الإجمالي ${kd(ta)}، المسدد ${kd(tp)}، المتبقي ${kd(ta-tp)}`:''}</p><div class="ord"><span>ترتيب العقود حسب</span>${[['b','العمارة'],['t','النوع'],['beg','بداية العقد'],['end','نهاية العقد']].map(([k,l])=>soBtn(l,k,co?.c===k?co.d:0)).join('')}</div>`:'')+L.map(([id,c])=>{const I=insts(c),tt=I.reduce((s,x)=>s+x[1].a,0),pp=I.filter(x=>x[1].d).reduce((s,x)=>s+x[1].a,0);
     const left=c.end?Math.round((Date.parse(c.end)-Date.parse(T))/864e5):null;
     return`<section><header><div><h2>${h(bname(c.b))} · ${h(c.name)}</h2><span class="${left!=null&&left<=eDays()&&!renewed(c)?'hot':'mut'}">${c.end?`${c.beg?`من ${dt(c.beg)} `:''}${left<0?'انتهى في':'ينتهي في'} ${dt(c.end)}${renewed(c)?'، تم تجديده':left<0?'':`، باقٍ ${left} يوم`}`:'تاريخ انتهاء العقد غير مسجل'}</span><br><span class="mut">${c.v?h(c.v)+'، ':''}${c.ph?`<bdi>${h(c.ph)}</bdi>، `:''}${I.length?`مسدد ${kd(pp)} من ${kd(tt)}، متبقي ${kd(tt-pp)}`:'بدون دفعات'}</span></div><div class="chips" style="margin:0">${docBtn('contracts',id)}${c.end&&!renewed(c)&&left<=eDays()?btn('تجديد العقد','contract',{ren:id},'p'):''}${btn('تعديل العقد','contract',{id},'')}</div></header>${I.length?tbl(['الدفعة','الاستحقاق',['المبلغ','n'],'السداد',['','act']],I.map(([i,p],n)=>[n+1,p.due?`<span class="${!p.d&&p.due<=T?'hot':''}">${dt(p.due)}</span>`:'<span class="mut">غير محدد</span>',kd(p.a),p.d?dt(p.d):'',p.d?'':btn('سداد','payInst',{id,i},p.due&&p.due<=T?'s p':'s')])):''}${c.n?`<p class="mut sm">${h(c.n)}</p>`:''}</section>`}).join('')}},
 
@@ -653,7 +680,7 @@ view.addEventListener('change',e=>{const i=e.target.id;if(i==='sb')SC.b=e.target
 
 // ---------- الرسم ----------
 function fix(){const need=tab==='setup'||tab==='annual'||tab==='rent'||tab==='contracts';if(S.b!=='all'&&S.b!=='office'&&!D.buildings[S.b])S.b='all';if(need&&S.b==='office')S.b='all';if(tab==='setup'&&S.b==='all')S.b=bids()[0]||'all';if(tab==='reports'&&!['result','costs',...FIN].includes(S.rep)&&S.b==='office')S.b='all';if(tab==='annual'&&S.f==='own')S.f='all'}
-function body(){if(ready<5)return;dirty();$('h1').textContent=title();fix();view.innerHTML=V[tab].draw()}
+function body(){if(ready<5)return;dirty();$('h1').textContent=title();fix();view.innerHTML=V[tab].draw();soAll()}
 function draw(){$('#nav').innerHTML=TABS.map(([k,t])=>`<a href="#${k}"${k===tab?' aria-current="page"':''}>${t}${k==='contracts'&&ready>4&&conAlerts().length?` <b class="bdg" title="مواعيد قريبة">${conAlerts().length}</b>`:''}</a>`).join('');if(ready<5)return;fix();{const x=V[tab].bar();bar.innerHTML=x+(x.includes('class="sp"')?'':'<span class="sp"></span>')+`<div class="xl">${tab==='options'?'':btn('تنزيل PDF','pPage',{},'')}${btn('تنزيل إكسل','xPage',{},'')}${bids().length?btn('ملف إكسل كامل','xFile',{},''):''}</div>`}body();snap()}
 function route(){const k=location.hash.slice(1);tab=V[k]?k:'home';draw();$('#nav [aria-current]')?.scrollIntoView({block:'nearest',inline:'center'});scrollTo(0,0)}
 addEventListener('hashchange',route);

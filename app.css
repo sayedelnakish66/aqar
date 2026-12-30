@@ -120,3 +120,9 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 .bdg{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--hotbg);color:#fff;font-size:12px;line-height:18px;text-align:center}
 dialog.doc{width:min(1000px,calc(100vw - 20px));padding:14px}dialog.doc img{display:block;width:100%;margin-top:12px}dialog.doc iframe{width:100%;height:75dvh;border:0;margin-top:12px}dialog.doc .ft{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 a.btn{border:1px solid var(--line);border-radius:8px;padding:8px 14px;color:var(--ink);text-decoration:none}
+.so{border:0;background:none;padding:0;min-height:32px;font:inherit;color:inherit;white-space:normal;text-align:start;display:inline-flex;align-items:center;gap:5px}.so:hover{color:var(--ink)}
+.so i{flex:none;display:grid;font:normal 9px/9px Arial,sans-serif;opacity:.55}.so i::before{content:"\25B2"}.so i::after{content:"\25BC"}
+.so:not([data-d="0"]){color:var(--hot);font-weight:600}.so:not([data-d="0"]) i{opacity:1;font-size:12px;line-height:12px}.so[data-d="1"] i::after,.so[data-d="-1"] i::before{content:none}
+.ord{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--mut)}.ord .so,.stack thead .so{color:var(--ink)}.ord .so{border:1px solid var(--line);border-radius:8px;padding:4px 11px;min-height:36px}.ord .so:not([data-d="0"]),.stack thead .so:not([data-d="0"]){color:var(--hot)}
+@media(max-width:700px){.stack thead:has(.so){display:block}.stack thead tr{display:flex;gap:8px;overflow-x:auto;padding-block:4px 10px}.stack thead th{flex:none;border:0;padding:0}.stack thead th:not(:has(.so)){display:none}.stack thead .so{border:1px solid var(--line);border-radius:8px;padding:4px 11px;min-height:40px;white-space:nowrap}}
+@media print{.so i,.ord{display:none}.so{min-height:0}}
