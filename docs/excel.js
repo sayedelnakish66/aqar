@@ -132,13 +132,15 @@ function dues(wb,x,b,y,rows,ms,o={}){
   build(true);return ref;
 }
 function contract(wb,b,c){
-  const I=ents(c.inst).map(e=>e[1]).sort((a,z)=>a.due<z.due?-1:1),ws=addSheet(wb,c.name,{}),tt=r3(I.reduce((s,p)=>s+p.a,0)),paid=r3(I.filter(p=>p.d).reduce((s,p)=>s+p.a,0));ws.columns=[24,22,22,26].map(width=>({width}));
+  const I=insts(c).map(e=>e[1]),ws=addSheet(wb,c.name,{}),tt=r3(I.reduce((s,p)=>s+p.a,0)),paid=r3(I.filter(p=>p.d).reduce((s,p)=>s+p.a,0));ws.columns=[24,22,22,26].map(width=>({width}));
   const OR=['الأولى','الثانية','الثالثة','الرابعة','الخامسة','السادسة','السابعة','الثامنة','التاسعة','العاشرة'];
-  top(ws,4,`${c.name} - ${bname(b)}`);band(ws,2,4,[c.beg&&c.end?`العقد من ${dmy(c.beg)} إلى ${dmy(c.end)}`:c.end?`ينتهي العقد في ${dmy(c.end)}`:'',c.v,c.n].filter(Boolean).join('، ')||`إجمالي العقد ${tt}`,{fill:C.head,b:1,sz:12,h:40});headRow(ws,3,['الدفعات','تاريخ الاستحقاق','تاريخ السداد','المبلغ المستحق'],{fill:C.white,sz:14,b:0,h:32});
-  I.forEach((p,i)=>{['الدفعة '+(OR[i]||i+1),p.due,p.d||'',p.a].forEach((v,k)=>put(ws,4+i,k+1,v,{fill:zebra(i+1),sz:14,edge:edge(k+1,4)}));ws.getRow(4+i).height=32});
+  top(ws,4,`${c.name} - ${bname(b)}`);band(ws,2,4,[c.beg&&c.end?`العقد من ${dmy(c.beg)} إلى ${dmy(c.end)}`:c.end?`ينتهي العقد في ${dmy(c.end)}`:'',c.v,c.n].filter(Boolean).join('، ')||`إجمالي العقد ${tt}`,{fill:C.head,b:1,sz:12,h:40});
+  if(!I.length){[['الشركة',c.v],['الهاتف',c.ph],['بداية العقد',c.beg],['نهاية العقد',c.end]].forEach(([l,v],i)=>{for(let k=1;k<=4;k++)put(ws,3+i,k,k===1?l:k===2?v||'-':'',{fill:zebra(i),b:k===1,sz:14,edge:edge(k,4)});ws.mergeCells(3+i,2,3+i,4);ws.getRow(3+i).height=32});return}
+  headRow(ws,3,['الدفعات','تاريخ الاستحقاق','تاريخ السداد','المبلغ المستحق'],{fill:C.white,sz:14,b:0,h:32});
+  I.forEach((p,i)=>{['الدفعة '+(OR[i]||i+1),p.due||'',p.d||'',p.a].forEach((v,k)=>put(ws,4+i,k+1,v,{fill:zebra(i+1),sz:14,edge:edge(k+1,4)}));ws.getRow(4+i).height=32});
   const z=3+I.length,pay=f(`SUMIF(C4:C${z},"<>",D4:D${z})`,paid);[['المسدد',pay,C.head],['المتبقي',f(`D${z+3}-D${z+1}`,r3(tt-paid)),C.head],['الإجمالي',sumf(4,4,z,tt),C.bar]].forEach(([l,v,fill],i)=>{const r=z+1+i;for(let k=1;k<=4;k++)put(ws,r,k,k===1?l:k===4?v:'',{fill,b:1,sz:16,edge:edge(k,4)});ws.mergeCells(r,1,r,3);ws.getRow(r).height=34});
 }
-const contractsIn=(b,P)=>ents(D.contracts).map(e=>e[1]).filter(c=>c.b===b&&(!P||ents(c.inst).some(([,p])=>[p.due,p.d].some(d=>d&&inP(P,d.slice(0,7),d)))));
+const contractsIn=(b,P)=>ents(D.contracts).map(e=>e[1]).filter(c=>c.b===b&&(!P||(insts(c).length?insts(c).flatMap(([,p])=>[p.due,p.d]):[c.beg,c.end]).some(d=>d&&inP(P,d.slice(0,7),d))));
 
 // ---------- جدول عام لأي تقرير ----------
 function table(wb,x,name,t){
@@ -189,7 +191,7 @@ async function annual(E,x,L0){
   const wb=make(E,x),g={};for(const [b,u,z,r,y] of L0)(g[b+'|'+y]??=[b,y,[]])[2].push([u,z,r]);const G=Object.values(g),many=new Set(G.map(e=>e[0])).size>1,yrs=new Set(G.map(e=>e[1])).size>1;
   for(const [b,y,rows] of G){const ms=x.P.some(isR)?[...new Set(rows.flatMap(([u,,r])=>ents(r.pays).map(e=>e[1]).filter(p=>inP(x.P,p.m,payD(b,{...p,u}))).map(p=>p.m)))].sort():x.P;dues(wb,x,b,y,rows,ms,{brief:many,tag:(many?' '+bname(b):'')+(yrs?' '+y:'')})}
   return out(wb)}
-async function contracts(E,x,bs){const wb=make(E,x);for(const b of bs)for(const c of contractsIn(b))contract(wb,b,{...c,name:bs.length>1?`${c.name} ${bname(b)}`:c.name});return out(wb)}
+async function contracts(E,x,bs,ty){const wb=make(E,x);for(const b of bs)for(const c of contractsIn(b).filter(c=>!ty||c.type===ty))contract(wb,b,{...c,name:bs.length>1?`${c.name} ${bname(b)}`:c.name});return out(wb)}
 async function unitsFile(E,x,b){const wb=make(E,x),z=D.buildings[b];if(!z)return null;table(wb,x,'الوحدات',{title:`وحدات ${bname(b)}`,head:['الوحدة','الوضع','المالك','هاتف المالك','تاريخ الشراء','المستأجر','هاتف المستأجر',['الإيجار','n'],['العمولة','n'],['صيانة شهرية','n'],['ماء','n'],['صيانة سنوية','n'],['تكييف','n'],'استحقاق السنوية','ملاحظات'],
   rows:units(b).map(([,u])=>[u.no,x.USE[u.use]||'',u.o||'',u.ph||'',u.bd||'',u.t||'',u.tp||'',+u.rent||0,u.use==='managed'?+u.com||0:0,+u.mnt||0,+u.wat||0,+u.ann||0,+u.ac||0,(u.on||'').split('-').map(Number).reverse().filter(Boolean).join('/'),u.n||''])});return out(wb)}
 async function tables(E,x,list){const wb=make(E,x);for(const [n,t] of list)table(wb,x,n,t);return out(wb)}

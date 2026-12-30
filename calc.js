@@ -94,6 +94,8 @@ const bname=b=>b==='office'?(D.meta.settings?.office||'المكتب'):D.building
 const opening=b=>+(b==='office'?D.meta.settings?.open:D.buildings[b]?.open)||0;
 // الرصيد الحالي = الافتتاحي + كل المقبوض − كل المصروف والمحول للملاك
 function balance(b){const s=sum([b],allMonths());return{cash:r3(opening(b)+(s.cash||0)),own:s.own||0}}
+// عقود المطافي شكلية: لا دفعات لها، والمهم تاريخ انتهائها. الدفعات بلا موعد في الآخر
+const insts=c=>c.type==='fire'?[]:ents(c.inst).sort((x,y)=>(x[1].due||'9')<(y[1].due||'9')?-1:1);
 const units=b=>ents(D.buildings[b]?.units).sort((a,c)=>(a[1].i||0)-(c[1].i||0));
 // ---------- تاريخ الوحدة ----------
 // الحقول المسجلة على الوحدة هي الأحدث. كل تغيير يحفظ في x.h: من أي شهر يسري (from) وما كانت عليه القيم قبله (was)
