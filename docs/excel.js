@@ -1,7 +1,8 @@
-// ملفات الإكسل بنفس شكل ملفات العمل: عنوان أزرق، رأس سماوي، صفوف متناوبة، الوحدات غير المؤجرة رمادية، والمجاميع معادلات حية.
+// ملفات الإكسل بنفس شكل ملفات العمل: عنوان أبيض بإطار عريض، رأس رمادي فاتح، صفوف متناوبة، الوحدات غير المؤجرة رمادية، والمجاميع معادلات حية.
 // x = سياق التصدير من app.js: P الفترة، lab اسمها، uno رقم الوحدة، USE و CAT الأسماء.
 const XLS=(()=>{
-const C={bar:'FF2F75B5',head:'FF9BC2E6',light:'FFBDD7EE',band:'FFDDEBF7',white:'FFFFFFFF',grey:'FFD9D9D9',sec:'FFD0CECE'},F='Calibri';
+// رمادي فاتح ونص أسود: الملفات تُطبع على طابعة أبيض وأسود، والتمييز بالخط العريض والإطار لا باللون
+const C={bar:'FFD9D9D9',head:'FFE4E4E4',light:'FFE4E4E4',band:'FFF6F6F6',white:'FFFFFFFF',grey:'FFDEDEDE',sec:'FFD0D0D0'},F='Calibri';
 const MO=[...MN];
 let lib;
 const load=()=>lib??=(self.ExcelJS?Promise.resolve(self.ExcelJS):new Promise((ok,no)=>{const s=document.createElement('script'),me=document.querySelector('script[src*="calc.js"]')?.src||location.href;s.src=new URL('vendor/exceljs.min.js',me);s.onload=()=>ok(self.ExcelJS);s.onerror=()=>{lib=null;no(Error('exceljs'))};document.head.append(s)}));
@@ -12,7 +13,7 @@ const nf=v=>Number.isInteger(r3(v))?'#,##0':'#,##0.00#';
 const q=n=>`'${n.replace(/'/g,"''")}'`;
 const f=(formula,result)=>({formula,result});
 const make=(E,x)=>{const wb=new E.Workbook();wb.creator=x.company;wb.views=[{rightToLeft:true}];return wb};
-const out=async wb=>wb.worksheets.length?wb.xlsx.writeBuffer():null;
+const out=async wb=>{if(!wb.worksheets.length)return null;const d=await wb.xlsx.writeBuffer();d.wb=wb;return d}; // wb يستخدمه pdf.js
 
 // خلية: v قيمة أو معادلة، o: fill, b, sz, al, edge
 function put(ws,r,c,v,o={}){
@@ -21,19 +22,19 @@ function put(ws,r,c,v,o={}){
   else{const n=v&&v.formula?v.result:v;if(typeof n==='number')k.numFmt=nf(n)}
   if(val!==''&&val!=null)k.value=val;
   if(o.fill)k.fill={type:'pattern',pattern:'solid',fgColor:{argb:o.fill}};
-  k.font={name:F,size:o.sz||12,bold:!!o.b,color:{argb:o.red?'FFC00000':'FF000000'}};
-  k.alignment={horizontal:o.al||'center',vertical:'middle',wrapText:o.wrap!==false,readingOrder:'rtl'};
+  k.font={name:F,size:o.sz||12,bold:!!(o.b||o.red),color:{argb:o.red?'FFC00000':'FF000000'}};
+  k.alignment={horizontal:o.al||'center',vertical:'middle',...(o.al==='right'?{indent:1}:{}),wrapText:o.wrap!==false,readingOrder:'rtl'};
   const t={style:'thin'},m={style:'medium'};k.border={top:o.top?m:t,bottom:o.bot?m:t,left:o.edge==='R'?m:t,right:o.edge==='L'?m:t};
   return k;
 }
 function addSheet(wb,name,o){
   const base=name.replace(/[\\/?*[\]:']/g,'-').slice(0,31).trim()||'ورقة';let n=base,i=2;while(wb.getWorksheet(n)){const s=` ${i++}`;n=base.slice(0,31-s.length)+s}
-  return wb.addWorksheet(n,{views:[{rightToLeft:true,showGridLines:false,...(o.freeze?{state:'frozen',ySplit:o.freeze}:{})}],pageSetup:{paperSize:9,orientation:o.land?'landscape':'portrait',fitToPage:true,fitToWidth:1,fitToHeight:0,horizontalCentered:true,margins:{left:.3,right:.3,top:.4,bottom:.5,header:.2,footer:.2},...(o.freeze?{printTitlesRow:`1:${o.freeze}`}:{})},headerFooter:{oddFooter:'&C&P / &N'}});
+  return wb.addWorksheet(n,{views:[{rightToLeft:true,showGridLines:false,...(o.freeze?{state:'frozen',ySplit:o.freeze}:{})}],pageSetup:{paperSize:9,orientation:o.land?'landscape':'portrait',fitToPage:true,fitToWidth:1,fitToHeight:0,horizontalCentered:true,margins:{left:.3,right:.3,top:.4,bottom:.5,header:.2,footer:.2},...(o.freeze?{printTitlesRow:`1:${o.freeze}`}:{})},headerFooter:{oddFooter:'&L&D&C&P / &N'}});
 }
 const edge=(i,n)=>i===1?'L':i===n?'R':'';
 function band(ws,r,n,v,o){ws.mergeCells(r,1,r,n);for(let i=1;i<=n;i++)put(ws,r,i,i===1?v:'',{...o,edge:edge(i,n)});ws.getRow(r).height=o.h}
-const top=(ws,n,t,sz=22)=>band(ws,1,n,t,{fill:C.bar,sz,b:1,h:52,top:1});
-function headRow(ws,r,H,o={}){H.forEach((t,i)=>put(ws,r,i+1,t,{fill:C.head,b:1,sz:12,edge:edge(i+1,H.length),...o}));ws.getRow(r).height=o.h||47}
+const top=(ws,n,t,sz=22)=>band(ws,1,n,t,{fill:C.white,sz,b:1,h:46,top:1,bot:1});
+function headRow(ws,r,H,o={}){H.forEach((t,i)=>put(ws,r,i+1,t,{fill:C.head,b:1,sz:12,edge:edge(i+1,H.length),bot:1,...o}));ws.getRow(r).height=o.h||47}
 const zebra=i=>i%2?C.band:C.white;
 const sumf=(c,a,z,res)=>z<a?0:f(`SUM(${L(c)}${a}:${L(c)}${z})`,r3(res));
 
@@ -131,16 +132,17 @@ function dues(wb,x,b,y,rows,ms,o={}){
     const r=3+main.R.length;for(let c=1;c<=10;c++)put(ws,r,c,c===1?'الإجمالي':c>=6&&c<=8?sumf(c,3,r-1,T[c-6]):'',{fill:C.bar,b:1,sz:15,edge:edge(c,10),bot:1});ws.mergeCells(r,1,r,5);ws.getRow(r).height=34}
   build(true);return ref;
 }
-function contract(wb,b,c){
-  const I=insts(c).map(e=>e[1]),ws=addSheet(wb,c.name,{}),tt=r3(I.reduce((s,p)=>s+p.a,0)),paid=r3(I.filter(p=>p.d).reduce((s,p)=>s+p.a,0));ws.columns=[24,22,22,26].map(width=>({width}));
+function contract(wb,b,c,tag=''){
+  const I=insts(c).map(e=>e[1]),ws=addSheet(wb,c.name+tag,{}),tt=r3(I.reduce((s,p)=>s+p.a,0)),paid=r3(I.filter(p=>p.d).reduce((s,p)=>s+p.a,0));ws.columns=[24,22,22,26].map(width=>({width}));
   const OR=['الأولى','الثانية','الثالثة','الرابعة','الخامسة','السادسة','السابعة','الثامنة','التاسعة','العاشرة'];
   top(ws,4,`${c.name} - ${bname(b)}`);band(ws,2,4,[c.beg&&c.end?`العقد من ${dmy(c.beg)} إلى ${dmy(c.end)}`:c.end?`ينتهي العقد في ${dmy(c.end)}`:'',c.v,c.n].filter(Boolean).join('، ')||`إجمالي العقد ${tt}`,{fill:C.head,b:1,sz:12,h:40});
   if(!I.length){[['الشركة',c.v],['الهاتف',c.ph],['بداية العقد',c.beg],['نهاية العقد',c.end]].forEach(([l,v],i)=>{for(let k=1;k<=4;k++)put(ws,3+i,k,k===1?l:k===2?v||'-':'',{fill:zebra(i),b:k===1,sz:14,edge:edge(k,4)});ws.mergeCells(3+i,2,3+i,4);ws.getRow(3+i).height=32});return}
-  headRow(ws,3,['الدفعات','تاريخ الاستحقاق','تاريخ السداد','المبلغ المستحق'],{fill:C.white,sz:14,b:0,h:32});
-  I.forEach((p,i)=>{['الدفعة '+(OR[i]||i+1),p.due||'',p.d||'',p.a].forEach((v,k)=>put(ws,4+i,k+1,v,{fill:zebra(i+1),sz:14,edge:edge(k+1,4)}));ws.getRow(4+i).height=32});
-  const z=3+I.length,pay=f(`SUMIF(C4:C${z},"<>",D4:D${z})`,paid);[['المسدد',pay,C.head],['المتبقي',f(`D${z+3}-D${z+1}`,r3(tt-paid)),C.head],['الإجمالي',sumf(4,4,z,tt),C.bar]].forEach(([l,v,fill],i)=>{const r=z+1+i;for(let k=1;k<=4;k++)put(ws,r,k,k===1?l:k===4?v:'',{fill,b:1,sz:16,edge:edge(k,4)});ws.mergeCells(r,1,r,3);ws.getRow(r).height=34});
+  headRow(ws,3,['الدفعات','تاريخ الاستحقاق','تاريخ السداد','المبلغ المستحق'],{fill:C.white,sz:14,h:28});
+  I.forEach((p,i)=>{['الدفعة '+(OR[i]||i+1),p.due||'',p.d||'',p.a].forEach((v,k)=>put(ws,4+i,k+1,v,{fill:zebra(i+1),sz:14,edge:edge(k+1,4)}));ws.getRow(4+i).height=28});
+  const z=3+I.length,pay=f(`SUMIF(C4:C${z},"<>",D4:D${z})`,paid);[['المسدد',pay,C.head],['المتبقي',f(`D${z+3}-D${z+1}`,r3(tt-paid)),C.head],['الإجمالي',sumf(4,4,z,tt),C.bar]].forEach(([l,v,fill],i)=>{const r=z+1+i;for(let k=1;k<=4;k++)put(ws,r,k,k===1?l:k===4?v:'',{fill,b:1,sz:16,edge:edge(k,4)});ws.mergeCells(r,1,r,3);ws.getRow(r).height=29});
 }
-const contractsIn=(b,P)=>ents(D.contracts).map(e=>e[1]).filter(c=>c.b===b&&(!P||(insts(c).length?insts(c).flatMap(([,p])=>[p.due,p.d]):[c.beg,c.end]).some(d=>d&&inP(P,d.slice(0,7),d))));
+const TO=['ac','lift','fire','misc'];
+const contractsIn=(b,P)=>ents(D.contracts).map(e=>e[1]).sort((x,y)=>TO.indexOf(x.type)-TO.indexOf(y.type)||((x.beg||'')<(y.beg||'')?-1:1)).filter(c=>c.b===b&&(!P||(insts(c).length?insts(c).flatMap(([,p])=>[p.due,p.d]):[c.beg,c.end]).some(d=>d&&inP(P,d.slice(0,7),d))));
 
 // ---------- جدول عام لأي تقرير ----------
 function table(wb,x,name,t){
@@ -148,8 +150,8 @@ function table(wb,x,name,t){
   const len=v=>v&&v.formula?8:isDay(v)?10:typeof v==='number'?nf(v).length+3:String(v??'').length;
   ws.columns=H.map((a,i)=>({width:Math.min(46,Math.max(i&&a[1]?12:10,a[0].length+3,...t.rows.slice(0,400).map(r=>len(r[i])*1.05+3)))}));
   top(ws,n,t.title||name,n<4?16:20);headRow(ws,2,H.map(a=>a[0]),{h:32});let r=3,bi=0,run=3;
-  const line=(w,o,h)=>{w.forEach((v,c)=>put(ws,r,c+1,typeof v==='number'&&!v&&!o.b?'':v??'',{sz:11,al:H[c][1]||isDay(v)?'center':'right',edge:edge(c+1,n),red:typeof v==='number'&&v<0,...o}));ws.getRow(r++).height=h};
-  t.rows.forEach((w,i)=>{const k=K[i];if(k==='sec')bi=0;line(w,k==='sec'?{fill:C.sec,b:1}:k==='tot'?{fill:C.light,b:1}:k==='net'?{fill:C.bar,b:1,sz:13}:{fill:zebra(bi++)},k==='net'?28:21)});
+  const line=(w,o,h)=>{w.forEach((v,c)=>put(ws,r,c+1,typeof v==='number'&&!v&&!o.b?'':v??'',{sz:12,al:H[c][1]||isDay(v)?'center':'right',edge:edge(c+1,n),red:typeof v==='number'&&v<0,...o}));ws.getRow(r++).height=h};
+  t.rows.forEach((w,i)=>{const k=K[i];if(k==='sec')bi=0;line(w,k==='sec'?{fill:C.sec,b:1}:k==='tot'?{fill:C.light,b:1}:k==='net'?{fill:C.bar,b:1,sz:13}:{fill:zebra(bi++)},k==='net'?28:24)});
   if(t.foot){const z=r-1,auto=!t.kinds;line(t.foot.map((v,c)=>typeof v==='number'&&auto&&Math.abs(r3(t.rows.reduce((s,w)=>s+(+w[c]||0),0))-v)<.001?sumf(c+1,3,z,v):v),{fill:C.bar,b:1,sz:13,bot:1,red:0},30)}
   for(const s of[t.note,...(t.after||[])].filter(Boolean)){r++;ws.mergeCells(r,1,r,n);const k=ws.getCell(r,1);k.value=s;k.font={name:F,size:11,color:{argb:'FF595959'}};k.alignment={wrapText:true,horizontal:'right',vertical:'top',readingOrder:'rtl'};ws.getRow(r).height=16*Math.max(1,Math.ceil(s.length/(ws.columns.reduce((a,c)=>a+c.width,0)*.95)))}
   return ws;
@@ -180,7 +182,7 @@ async function file(E,x,b){
   const rest=wb.worksheets.slice(n0+D1.length+B1.length);[...wb.worksheets.slice(0,n0),...B1,...D1,...rest].forEach((w,i)=>w.orderNo=i);
   // الصفحة الرئيسية: روابط لكل الأوراق
   home.columns=[8,40,8].map(width=>({width}));top(home,3,x.company,20);band(home,2,3,`${bname(b)} - ${x.lab}`,{fill:C.head,b:1,sz:16,h:34});
-  wb.worksheets.filter(w=>w!==home).forEach((w,i)=>{const r=4+i,k=put(home,r,2,{text:w.name,hyperlink:`#${q(w.name)}!A1`},{fill:zebra(i),sz:14});k.font={name:F,size:14,color:{argb:'FF1F4E79'},underline:true};home.getRow(r).height=25});
+  wb.worksheets.filter(w=>w!==home).forEach((w,i)=>{const r=4+i,k=put(home,r,2,{text:w.name,hyperlink:`#${q(w.name)}!A1`},{fill:zebra(i),sz:14});k.font={name:F,size:14,color:{argb:'FF000000'},underline:true};home.getRow(r).height=25});
   return out(wb);
 }
 // تحصيل الإيجار: ورقة لكل شهر لعمارة واحدة، أو ورقة لكل عمارة وشهر
@@ -191,7 +193,7 @@ async function annual(E,x,L0){
   const wb=make(E,x),g={};for(const [b,u,z,r,y] of L0)(g[b+'|'+y]??=[b,y,[]])[2].push([u,z,r]);const G=Object.values(g),many=new Set(G.map(e=>e[0])).size>1,yrs=new Set(G.map(e=>e[1])).size>1;
   for(const [b,y,rows] of G){const ms=x.P.some(isR)?[...new Set(rows.flatMap(([u,,r])=>ents(r.pays).map(e=>e[1]).filter(p=>inP(x.P,p.m,payD(b,{...p,u}))).map(p=>p.m)))].sort():x.P;dues(wb,x,b,y,rows,ms,{brief:many,tag:(many?' '+bname(b):'')+(yrs?' '+y:'')})}
   return out(wb)}
-async function contracts(E,x,bs,ty){const wb=make(E,x);for(const b of bs)for(const c of contractsIn(b).filter(c=>!ty||c.type===ty))contract(wb,b,{...c,name:bs.length>1?`${c.name} ${bname(b)}`:c.name});return out(wb)}
+async function contracts(E,x,bs,ty){const wb=make(E,x);for(const b of bs)for(const c of contractsIn(b).filter(c=>!ty||c.type===ty))contract(wb,b,c,bs.length>1?' '+bname(b):'');return out(wb)}
 async function unitsFile(E,x,b){const wb=make(E,x),z=D.buildings[b];if(!z)return null;table(wb,x,'الوحدات',{title:`وحدات ${bname(b)}`,head:['الوحدة','الوضع','المالك','هاتف المالك','تاريخ الشراء','المستأجر','هاتف المستأجر',['الإيجار','n'],['العمولة','n'],['صيانة شهرية','n'],['ماء','n'],['صيانة سنوية','n'],['تكييف','n'],'استحقاق السنوية','ملاحظات'],
   rows:units(b).map(([,u])=>[u.no,x.USE[u.use]||'',u.o||'',u.ph||'',u.bd||'',u.t||'',u.tp||'',+u.rent||0,u.use==='managed'?+u.com||0:0,+u.mnt||0,+u.wat||0,+u.ann||0,+u.ac||0,(u.on||'').split('-').map(Number).reverse().filter(Boolean).join('/'),u.n||''])});return out(wb)}
 async function tables(E,x,list){const wb=make(E,x);for(const [n,t] of list)table(wb,x,n,t);return out(wb)}
