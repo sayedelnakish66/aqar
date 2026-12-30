@@ -14,7 +14,7 @@ const money=()=>cfg().cur||'د.ك';
 const uno=(b,u)=>D.buildings[b]?.units?.[u]?.no||(u==='shop'?'الدكان':u.replace('-','/'));
 const USE={managed:'مؤجرة ونحصّل إيجارها',ownerlet:'المالك يؤجرها بنفسه',ownerlive:'سكن المالك',vacant:'شاغرة'};
 const CONS='عقود التكييف والمصاعد والمطافي',CT=[['ac','التكييف'],['lift','المصاعد'],['fire','المطافي'],['misc','أخرى']];
-const TABS=[['home','الرئيسية'],['rent','تحصيل الإيجار'],['scan','تصوير الدفتر'],['annual','الصيانة السنوية'],['money','المصروفات'],['contracts',CONS],['reports','التقارير'],['setup','العمارات والوحدات'],['options','الإعدادات']];
+const TABS=[['home','الرئيسية'],['rent','تحصيل الإيجار'],['annual','الصيانة السنوية'],['money','المصروفات'],['contracts',CONS],['reports','التقارير'],['setup','العمارات والوحدات'],['options','الإعدادات']];
 
 // ---------- الحالة ----------
 let S={b:'all',m:today().slice(0,7),y:+today().slice(0,4),per:'m',rep:'income',q:'',f:'all',own:''},tab='home',db=null,dl=null,ready=0,cur=null;
@@ -322,7 +322,7 @@ const xl0=xl;
 // «تنزيل إكسل»: ما هو معروض الآن بنفس العمارة والفترة والتصفية
 A.xPage=()=>{const xl=(n,l)=>xl0(n,soSheets(l));const X=xctx(),all=S.b==='all',bs=all?bids():[S.b],who=all?'كل العمارات':bname(S.b),name=n=>`${n} - ${who} - ${pLab()}`;
   if(tab==='options')return A.backup();
-  if(tab==='scan'){const {N:Q}=scPlan(SC.items);return xl('مسودة الدفتر '+today(),SC.items.length?[['مسودة الدفتر',{title:'بنود مقروءة من الدفتر',head:['النوع','العمارة','الشهر','الوحدة','البيان',['المبلغ',N],'التاريخ','ملاحظات'],rows:SC.items.map(x=>[SK[x.k]||'',x.b?bname(x.b):'',/^\d{4}-\d\d$/.test(x.m)?mname(x.m):'',UK.has(x.k)?(x.u&&uno(x.b,x.u))||x.no||'':'',x.s||x.who||CAT[x.cat]||'',r3(x.a),x.d||'',Q[x.id].map(z=>z[0]).join('، ')])}]]:[])}
+  if(tab==='scan'){const {N:Q}=scPlan(SC.items);return xl('الإدخال الذكي '+today(),SC.items.length?[['الإدخال الذكي',{title:'الإدخال الذكي · بنود مقروءة من الدفتر',head:['النوع','العمارة','الشهر','الوحدة','البيان',['المبلغ',N],'التاريخ','ملاحظات'],rows:SC.items.map(x=>[SK[x.k]||'',x.b?bname(x.b):'',/^\d{4}-\d\d$/.test(x.m)?mname(x.m):'',UK.has(x.k)?(x.u&&uno(x.b,x.u))||x.no||'':'',x.s||x.who||CAT[x.cat]||'',r3(x.a),x.d||'',Q[x.id].map(z=>z[0]).join('، ')])}]]:[])}
   if(tab==='reports'){const r=REP[S.rep]();return xl(r.title,r.rows.length?[[r.title,r],...(r.subs?r.ks.filter(k=>r.subs[k]?.rows.length).map(k=>[acName(k),r.subs[k]]):[])]:[])}
   if(tab==='home'){const a=[...bids(),'office'],row=(n,c)=>[n,c.rev||0,c.exp||0,c.net||0,c.rem||0],hd=[['الإيرادات',N],['المصروفات',N],['الصافي',N],['لم يُحصّل',N]],R=a.map(b=>[...row(bname(b),sum([b],period())),balance(b).cash]),Mm=pieces().map(m=>row(plab(m),sum(a,[m])));
     return xl('نتيجة النشاط - '+pLab(),[['نتيجة العمارات',{title:'نتيجة نشاط العمارات · '+pLab(),head:['العمارة',...hd,['الرصيد الحالي',N]],rows:R,foot:foot(R,1)}],['حسب الشهور',{title:'الإيرادات والمصروفات · '+yLab(),head:['الشهر',...hd],rows:Mm,foot:foot(Mm,1)}]])}
@@ -419,7 +419,7 @@ home:{bar:()=>per(MY),draw(){
   <div class="two"><section><header><h2>إيرادات ومصروفات ${yy}</h2></header><div class="cols" id="cols">${mx.map(([m,c])=>`<div tabindex="0" role="img" data-tip="${h(`${mname(m)}: إيرادات ${f0(c.rev)}، مصروفات ${f0(c.exp)}، صافي ${f0(c.net)}`)}" aria-label="${h(`${mname(m)} إيرادات ${f0(c.rev)} مصروفات ${f0(c.exp)}`)}"><i class="r" style="height:${(c.rev||0)/top*100}%"></i><i class="e" style="height:${(c.exp||0)/top*100}%"></i></div>`).join('')}</div><div class="lab">${MN.map(x=>`<span>${x}</span>`).join('')}</div><div class="tip" id="tip"><div class="key"><span><i class="r"></i>إيرادات</span><span><i class="e"></i>مصروفات</span></div></div></section>
   <section><header><h2>يحتاج متابعة</h2></header>${al.length?`<ul class="al">${al.slice(0,20).map(x=>`<li><span>${x[0]}</span>${x[1]}</li>`).join('')}</ul>`:'<p class="mut">لا يوجد شيء متأخر.</p>'}</section></div>`}},
 
-rent:{bar:()=>selB(1)+per(MY)+`<label>بحث<input id="fq" data-s="q" value="${h(S.q)}" placeholder="اسم أو رقم وحدة"></label>`+seg('f',[['all','الكل'],['no','لم يُحصّل'],['own','لم يُحوّل']])+'',draw(){
+rent:{bar:()=>selB(1)+per(MY)+`<label>بحث<input id="fq" data-s="q" value="${h(S.q)}" placeholder="اسم أو رقم وحدة"></label>`+seg('f',[['all','الكل'],['no','لم يُحصّل'],['own','لم يُحوّل']])+'<span class="sp"></span>'+btn(CAM+'الإدخال الذكي'+(SC.items.length?` (${SC.items.length})`:''),'goto',{to:'scan'},'ic'),draw(){
   const all=S.b==='all',one=S.per==='m',open=one&&needOpen(S.m,all?bids():[S.b]);if(open)return open;const bs=all?bids():[S.b],P=period(),t=sum(bs,P);for(const k of['due','paid','rem','out','com','mnt','wat','pay'])t[k]||=0;
   const list=rentList(bs);
   const K=`<div class="kpi">${kpi('المستحق',kd(t.due))}${kpi('المحصل',kd(t.paid))}${kpi(S.per==='r'?'المتبقي في آخر الفترة':'المتبقي',kd(t.rem),t.rem?'hot':'')}${kpi('المحول للملاك',kd(t.out))}${kpi('عمولة',kd(t.com))}${kpi('صيانة شهرية وماء',kd(t.mnt+t.wat))}</div>`;
@@ -566,7 +566,8 @@ const REP={
     const rows=Object.values(g),tt={};rows.forEach(r=>tt[r[2]]=r3((tt[r[2]]||0)+r[6]));return{title:'نصيب الشركاء · '+yLab(),note:Object.entries(tt).map(([n,v])=>`${n}: ${f0(v)} ${money()}`).join('، '),none:'لا توجد وحدات مقسمة على شركاء. تُحدد النسب من بيانات الوحدة.',head:['الشهر','العمارة','الشريك','النسبة',['إيجارات محصلة',N],['خصم صيانة وعمولة',N],['نصيبه',N]],rows}},
 };
 
-// ---------- تصوير الدفتر ----------
+// ---------- الإدخال الذكي (تصوير الدفتر) ----------
+const CAM='<svg class="cam" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5A1.5 1.5 0 0 1 4.500 7H7.500l1.500-2.500h6L16.500 7h3A1.500 1.500 0 0 1 21 8.500v9a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 17.500z"/><circle cx="12" cy="12.800" r="3.600"/></svg>';
 // الصورة تُقرأ بالذكاء الاصطناعي (self.askAI في cloud.js) وتتحول إلى مسودة SC.items. لا يُحفظ شيء في البيانات قبل ضغط «تسجيل».
 const SK={collect:'تحصيل إيجار أو صيانة شهرية',xfer:'تحويل للمالك',exp:'مصروف',inc:'إيراد آخر',ann:'صيانة سنوية',ac:'اشتراك تكييف'},SO=['collect','xfer','ann','ac','inc','exp'],UK=new Set(['collect','xfer','ann','ac']);
 const SC={items:[],totals:[],ph:[],busy:'',err:'',b:'',m:''};
@@ -707,7 +708,7 @@ Object.assign(A,{
       if(!SC.items.length){SC.totals=[];SC.ph=[]}scKeep();toast(`تم التسجيل، عدد البنود ${n}`,async()=>{for(const f of undo)await f();toast('أُلغي التسجيل ورجعت البنود للمسودة');body()});
     }catch{}finally{SC.busy='';body()}},
 });
-V.scan={bar:()=>{SC.m||=S.m;SC.b||=S.b;return''},draw(){
+V.scan={bar:()=>{SC.m||=S.m;SC.b||=S.b;return`<h2 class="ic">${CAM}الإدخال الذكي</h2><span class="sp"></span>`+btn('رجوع لتحصيل الإيجار','goto',{to:'rent'},'')},draw(){
   SC.m||=S.m;SC.b||=S.b;if(SC.b!=='all'&&SC.b!=='office'&&!D.buildings[SC.b])SC.b='all';
   const {N}=scPlan(SC.items),on=SC.items.filter(x=>x.on),need=SC.items.filter(x=>!x.on).length,L=[...SC.items].sort((x,y)=>x.on-y.on),yy=years();
   const top=`<div class="bar" id="sbar"><label>الصفحة تخص<select id="sb">${opt([['all','أكثر من عمارة'],...[...bids(),'office'].map(b=>[b,bname(b)])],SC.b)}</select></label><label>الشهر<select id="sm">${opt(MN.map((x,i)=>[p2(i+1),x]),SC.m.slice(5))}</select></label><label>السنة<select id="sy">${opt(yy,SC.m.slice(0,4))}</select></label>${self.askAI?btn('فتح الكاميرا','scanAdd',{cam:1},SC.ph.length?'':'p')+btn('اختيار صور','scanAdd',{},''):''}<span class="sp"></span>${btn('بند يدوي','scanEdit',{},'')}${btn('فتح ملف قراءة','scanFile',{},'')}</div>`;
@@ -726,7 +727,7 @@ view.addEventListener('change',e=>{const i=e.target.id;if(i==='sb')SC.b=e.target
 // ---------- الرسم ----------
 function fix(){const need=tab==='setup'||tab==='annual'||tab==='rent'||tab==='contracts';if(S.b!=='all'&&S.b!=='office'&&!D.buildings[S.b])S.b='all';if(need&&S.b==='office')S.b='all';if(tab==='setup'&&S.b==='all')S.b=bids()[0]||'all';if(tab==='reports'&&!['result','costs',...FIN].includes(S.rep)&&S.b==='office')S.b='all';if(tab==='annual'&&S.f==='own')S.f='all'}
 function body(){if(ready<5)return;dirty();$('h1').textContent=title();fix();view.innerHTML=V[tab].draw();soAll()}
-function draw(){$('#nav').innerHTML=TABS.map(([k,t])=>`<a href="#${k}"${k===tab?' aria-current="page"':''}>${t}${k==='contracts'&&ready>4&&conAlerts().length?` <b class="bdg" title="مواعيد قريبة">${conAlerts().length}</b>`:''}</a>`).join('');if(ready<5)return;fix();{const x=V[tab].bar();bar.innerHTML=x+(x.includes('class="sp"')?'':'<span class="sp"></span>')+`<div class="xl">${tab==='options'?'':btn('تنزيل PDF','pPage',{},'')}${btn('تنزيل إكسل','xPage',{},'')}${bids().length?btn('ملف إكسل كامل','xFile',{},''):''}</div>`}body();snap()}
+function draw(){$('#nav').innerHTML=TABS.map(([k,t])=>`<a href="#${k}"${k===(tab==='scan'?'rent':tab)?' aria-current="page"':''}>${t}${k==='contracts'&&ready>4&&conAlerts().length?` <b class="bdg" title="مواعيد قريبة">${conAlerts().length}</b>`:''}</a>`).join('');if(ready<5)return;fix();{const x=V[tab].bar();bar.innerHTML=x+(x.includes('class="sp"')?'':'<span class="sp"></span>')+`<div class="xl">${tab==='options'?'':btn('تنزيل PDF','pPage',{},'')}${btn('تنزيل إكسل','xPage',{},'')}${bids().length?btn('ملف إكسل كامل','xFile',{},''):''}</div>`}body();snap()}
 function route(){const k=location.hash.slice(1);tab=V[k]?k:'home';draw();$('#nav [aria-current]')?.scrollIntoView({block:'nearest',inline:'center'});scrollTo(0,0)}
 addEventListener('hashchange',route);
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const{a,...o}=t.dataset;if(['collect','due','tx','move','contract','payInst','bld','unit','paste','general','openings','cat'].includes(a)&&!o.ren)cur={a,o};A[a]?.(o)});
