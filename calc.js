@@ -12,15 +12,19 @@ const CAT={},CAT0={water:'تنكر الماء',guard:'معاش الحارس',ele
   stat:'قرطاسية',sal:'معاشات المكتب',rentoff:'إيجار المكتب',tel:'هاتف وإنترنت',other:'أخرى'};
 const QUICK0={water:'b',guard:'b',elec:'b',ac:'b',lift:'b',fire:'b',repair:'b',misc:'bo',stat:'o',sal:'o',rentoff:'o',tel:'o'};
 const cfg=()=>D.meta.settings||{};
-const catInfo=()=>{const c=cfg().cats||{};return[...new Set([...Object.keys(CAT0),...Object.keys(c).filter(k=>c[k])])].map(k=>({k,n:c[k]?.n||CAT0[k]||k,off:!!c[k]?.off,q:c[k]?.q??QUICK0[k]??''}))};
+const catAll=()=>{const c=cfg().cats||{};return[...new Set([...Object.keys(CAT0),...Object.keys(c).filter(k=>c[k])])].map(k=>({k,n:c[k]?.n||CAT0[k]||k,off:!!c[k]?.off,q:c[k]?.q??QUICK0[k]??'',del:!!c[k]?.del}))};
+const catInfo=()=>catAll().filter(x=>!x.del); // الحساب المحذوف يبقى اسمه لو بقيت عليه حركة
+// الحساب الذي دُمج فيه k: مصروفات العقود الجديدة تذهب إليه
+const catTo=k=>{const c=cfg().cats||{};for(let i=0;i<9&&c[k]?.del&&c[k].to;i++)k=c[k].to;return k};
 // حسابات الإيرادات الأخرى (غير التحصيل والصيانة). الحركة بلا حساب تدخل «إيرادات أخرى»
 const INC={},INC0={sale:'عمولة بيع',lease:'عمولة تأجير',inc:'إيرادات أخرى'},incOf=t=>t.cat||'inc';
-const incInfo=()=>{const c=cfg().icats||{};return[...new Set([...Object.keys(INC0),...Object.keys(c).filter(k=>c[k])])].map(k=>({k,n:c[k]?.n||INC0[k]||k,off:!!c[k]?.off}))};
+const incAll=()=>{const c=cfg().icats||{};return[...new Set([...Object.keys(INC0),...Object.keys(c).filter(k=>c[k])])].map(k=>({k,n:c[k]?.n||INC0[k]||k,off:!!c[k]?.off,del:!!c[k]?.del}))};
+const incInfo=()=>incAll().filter(x=>!x.del);
 // المسحوبات: صادر من الخزينة لشخص. w = رقم الشريك أو x لغيره
 const isDraw=t=>t.k==='out'&&(!!t.w||/خارج البرنامج/.test(t.s||''));
 const REV={com:'عمولات التحصيل',mnt:'صيانة شهرية',ann:'صيانة سنوية',ac:'صيانة تكييف',wat:'الماء',inc:'إيرادات أخرى'};
 let memo={},payIdx=null;
-function dirty(){memo={};payIdx=null;for(const c of catInfo())CAT[c.k]=c.n;for(const c of incInfo())INC[c.k]=c.n}
+function dirty(){memo={};payIdx=null;for(const c of catAll())CAT[c.k]=c.n;for(const c of incAll())INC[c.k]=c.n}
 // دفعات الصيانة السنوية مفهرسة حسب شهر الإثبات
 function pays(b,m){
   if(!payIdx){payIdx={};for(const [,d] of ents(D.dues))for(const [u,r] of ents(d.rows))for(const [id,p] of ents(r.pays))(payIdx[mkey(d.b,p.m)]??=[]).push({u,id,y:d.y,...p})}
