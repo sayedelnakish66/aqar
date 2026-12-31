@@ -33,13 +33,13 @@ function layout(ws,sh=1){
     rows.push({h,cells})}
   const t=/^(\d+):(\d+)$/.exec(ws.pageSetup.printTitlesRow||'');
   const tall=rows.reduce((a,r)=>a+r.h,0),room=(land?595:842)-2*M-FOOT-1;if(one&&tall>room&&sh>.4)return layout(ws,sh*Math.min(.99,room/tall));
-  return{one,land,rows,head:t?rows.slice(0,+t[2]):[]};
+  return{one,stk:ws.stk,land,rows,head:t?rows.slice(0,+t[2]):[]};
 }
 function paginate(S){
   const P=[];let p=null;const lim=l=>(l?595:842)-M-FOOT,open=l=>P.push(p={land:l,y:M,ops:[]});
   const add=(r)=>{p.ops.push([p.y,r]);p.y+=r.h};
   for(const s of S){const H=s.rows.reduce((a,r)=>a+r.h,0),gap=18;
-    if(p&&!s.one&&p.land===s.land&&p.y+gap+H<=lim(s.land))p.y+=gap;else open(s.land); // الأوراق القصيرة تتجاور في صفحة واحدة
+    if(p&&s.stk&&p.land===s.land&&p.y+gap+H<=lim(s.land))p.y+=gap;else open(s.land); // كل جدول في صفحة، إلا العقود القصيرة فتتجاور
     s.rows.forEach((r,i)=>{const nx=i===s.rows.length-2?s.rows[i+1].h:0; // لا يُترك سطر الإجمالي وحده
       if(p.y+r.h+nx>lim(s.land)&&p.ops.length>s.head.length){open(s.land);s.head.forEach(add)}add(r)})}
   return P;
