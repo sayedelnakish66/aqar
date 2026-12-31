@@ -246,9 +246,9 @@ const A={
     let a=o.a,s=o.s;
     if(cat&&!id){for(const mm of allMonths().filter(z=>z<=m).reverse()){const f=ents(D.months[mkey(b,mm)]?.tx).find(z=>z[1].k==='exp'&&z[1].cat===cat);if(f){a=f[1].a;break}}s=`${CAT[cat]} لشهر ${MN[+m.slice(5)-1]}`}
     const isE=o.k==='exp',EI=isE||o.k==='inc';
-    form((id?'تعديل ':'إضافة ')+(EI?'مصروف أو إيراد':'حركة خزينة'),`<div class="g">${EI?sel('k','نوع الحركة',[['exp','مصروف'],['inc','إيراد']],o.k):''}${EI?sel('cat','حساب المصروف',catInfo().filter(c=>!c.off||isE&&c.k===o.cat).map(c=>[c.k,c.n]),isE?o.cat:b==='office'?'stat':'misc')+sel('icat','حساب الإيراد',incInfo().filter(c=>!c.off||!isE&&c.k===incOf(o)).map(c=>[c.k,c.n]),isE?'inc':incOf(o)):''}${inp('a','المبلغ',a,{x:'autofocus'})}
+    form((id?'تعديل ':'إضافة ')+(EI?'مصروف أو إيراد':'حركة خزينة'),`<div class="g">${EI?sel('k','نوع الحركة',[['exp','مصروف'],['inc','إيراد']],o.k):''}${EI?sel('cat','حساب المصروف',catInfo().filter(c=>!c.off||isE&&c.k===o.cat).map(c=>[c.k,c.n]),isE?o.cat:b==='office'?'stat':'misc')+sel('icat','حساب الإيراد',[...incInfo().filter(c=>!c.off||!isE&&c.k===incOf(o)).map(c=>[c.k,c.n]),...AUTO.map(k=>[k,REV[k]])],isE?'inc':incOf(o)):''}${inp('a','المبلغ',a,{x:'autofocus'})}
       ${sel('b','على حساب',[...bids(),...offs()].map(z=>[z,bname(z)]),b)}
-      ${inp('d','التاريخ',o.d,{t:'date'})}${sel('m','يخص شهر',Array.from({length:16},(_,i)=>madd(m,3-i)).map(z=>[z,mname(z)]),m)}${inp('s','البيان',s,{t:'text',full:1})}${inp('n','ملاحظات',o.n,{t:'text',full:1})}</div>${EI?'<div class="sum" hidden></div><p class="mut sm" id="txn" style="margin:0">عمولة التحصيل والصيانة والماء تدخل الإيرادات تلقائياً من صفحاتها، فلا تسجلها هنا.</p>':''}`,
+      ${inp('d','التاريخ',o.d,{t:'date'})}${sel('m','يخص شهر',Array.from({length:16},(_,i)=>madd(m,3-i)).map(z=>[z,mname(z)]),m)}${inp('s','البيان',s,{t:'text',full:1})}${inp('n','ملاحظات',o.n,{t:'text',full:1})}</div>${EI?'<div class="sum" hidden></div><p class="mut sm" id="txn" style="margin:0">عمولة تحصيل الشقق والصيانة والماء تدخل تلقائياً من صفحاتها. اختر حساباتها هنا فقط لمبلغ غير مسجل هناك.</p>':''}`,
     v=>{const amt=np(v.a);if(!amt||amt<0&&!(EI&&v.k==='inc'))return'اكتب المبلغ';const B=v.b,M=v.m,i=id||nid(),n={k:EI?v.k:o.k,a:amt,d:v.d,s:v.s,n:v.n,...(EI?{cat:v.k==='exp'?v.cat:v.icat}:{}),...(o.ref?{ref:o.ref}:{})};
       (id?putTx(b,m,i,B,M,o,n):saveMonth(B,M,{tx:{[i]:n}}).then(()=>()=>saveMonth(B,M,{tx:{[i]:null}}))).then(un=>toast('تم الحفظ',un)).catch(()=>{})},
     {extra:id?btn('حذف','delTx',{b,m,id},'x'):'',live:!EI?null:v=>{for(const [n,on] of[['cat',v.k==='exp'],['icat',v.k==='inc']])dlg.querySelector('#d_'+n).closest('label').hidden=!on;dlg.querySelector('#txn').hidden=v.k!=='inc';return''}});
@@ -339,7 +339,7 @@ const A={
   dname:({k})=>{const c=dnames().find(x=>x.k===k)||{n:'',p:''},used=k&&Object.values(D.months).some(d=>ents(d.tx).some(t=>t[1].w===k));
     form(k?'تعديل اسم في المسحوبات':'اسم جديد في المسحوبات',`<div class="g">${inp('n','الاسم',c.n,{t:'text',x:'autofocus'})}${sel('p','يُخصم من نصيب',[['','لم يُحدد بعد'],...ptn().map(x=>[x.k,x.n])],c.p)}</div><p class="mut sm" style="margin:0">اختيار الشريك يسري على كل مسحوبات هذا الاسم، السابقة والجديدة.</p>${k&&!used?ck('del','حذف الاسم',false):''}`,
     v=>{if(!v.n)return'اكتب الاسم';if([...ptn(),...dnames()].some(x=>x.k!==k&&x.n===v.n))return'هذا الاسم موجود';saveCfg({dn:{[k||'d'+nid()]:v.del?null:{n:v.n,p:v.p}}})})},
-  rcat:({k})=>{form('تعديل حساب إيراد',`<div class="g">${inp('n','الاسم',REV[k],{t:'text',x:'autofocus'})}</div><p class="mut sm" style="margin:0">مبالغ هذا الحساب تدخل تلقائياً من ${k==='ann'||k==='ac'?'صفحة الصيانة السنوية':'صفحة تحصيل الإيجار'}، لذلك يُعدّل اسمه فقط ولا يُحذف أو يُدمج.</p>`,
+  rcat:({k})=>{form('تعديل حساب إيراد',`<div class="g">${inp('n','الاسم',REV[k],{t:'text',x:'autofocus'})}</div><p class="mut sm" style="margin:0">مبالغ هذا الحساب تدخل تلقائياً من ${k==='ann'||k==='ac'?'صفحة الصيانة السنوية':'صفحة تحصيل الإيجار'}، لذلك يُعدّل اسمه فقط ولا يُحذف. ويمكنك دمج حساب آخر فيه.</p>`,
     v=>{if(!v.n)return'اكتب الاسم';if(incInfo().some(x=>x.n===v.n)||AUTO.some(x=>x!==k&&REV[x]===v.n))return'هذا الاسم موجود';saveCfg({rev:{[k]:v.n}})})},
   icat:({k})=>{const c=incInfo().find(x=>x.k===k)||{n:''};form(k?'تعديل حساب إيراد':'حساب إيراد جديد',`<div class="g">${inp('n','الاسم',c.n,{t:'text',x:'autofocus'})}</div>${k&&k!=='inc'?ck('off','إخفاء من القائمة',c.off):''}`,
     v=>{if(!v.n)return'اكتب الاسم';if(incInfo().some(x=>x.k!==k&&x.n===v.n)||AUTO.some(x=>REV[x]===v.n))return'هذا الاسم موجود';saveCfg({icats:{[k||'u'+nid()]:{n:v.n,off:!!v.off}}})},{extra:k&&k!=='inc'?btn('حذف أو دمج','accDel',{k,g:'inc'},'x'):''})},
@@ -349,7 +349,7 @@ const A={
   // حذف حساب: بلا حركات يُحذف مباشرة، وعليه حركات تُنقل كلها إلى حساب آخر أولاً (دمج)
   accDel:({k,g})=>{const isE=g==='exp',L0=isE?catInfo():incInfo(),x=L0.find(c=>c.k===k);if(!x)return;if(self.PERM?.b)return toast('الحذف والدمج يحتاجان صلاحية كل العمارات');
     const F=isE?'cats':'icats',U=[];for(const [id,d] of ents(D.months))for(const [i,t] of ents(d.tx))if(t.k===g&&t.cat===k)U.push([id,i,+t.a]);
-    const sm=f0(U.reduce((s,u)=>s+u[2],0)),others=L0.filter(c=>c.k!==k).sort((a,b)=>coll.compare(a.n,b.n));
+    const sm=f0(U.reduce((s,u)=>s+u[2],0)),others=[...L0,...(isE?[]:AUTO.map(k=>({k,n:REV[k]})))].filter(c=>c.k!==k).sort((a,b)=>coll.compare(a.n,b.n));
     form('حذف أو دمج · '+x.n,`<p style="margin:0">${U.length?`على هذا الحساب ${U.length} حركة مجموعها ${kd(np(sm))}. اختر الحساب الذي تنتقل إليه، ثم يُحذف «${h(x.n)}».`:`لا توجد حركات على «${h(x.n)}». يمكنك حذفه مباشرة.`}</p><div class="g">${sel('to',U.length?'دمج في حساب':'دمج في حساب (اختياري)',[['',U.length?'اختر الحساب':'بدون'],...others.map(c=>[c.k,c.n])],'')}</div><p class="mut sm" style="margin:0">المبالغ والتواريخ والبيان لا تتغير، ولا يتغير إجمالي ${isE?'المصروفات':'الإيرادات'}.</p>`,
     v=>{if(U.length&&!v.to)return'اختر الحساب الذي تنتقل إليه الحركات';const by={};for(const [id,i] of U)(by[id]??=[]).push(i);
       const put=async c=>{for(const id in by)await save('months/'+id,{tx:Object.fromEntries(by[id].map(i=>[i,{cat:c}]))})};
@@ -480,13 +480,12 @@ const kpi=(l,v,c='',n='')=>`<div class="${c}"><span>${l}</span><b class="${c.inc
 const needOpen=(m,bs=bids())=>bs.some(b=>units(b).some(([,x])=>rowFromUnit(x)))&&!bs.some(b=>ents(D.months[mkey(b,m)]?.rows).length)?`<div class="call"><div><h3>${h(mname(m))} لم يُفتح بعد</h3>فتح الشهر يجهّز كشف التحصيل من بيانات الوحدات الحالية، لكل عمارة لم يُفتح لها.</div>${btn('افتح '+h(mname(m)),'openMonth',{m},'p')}</div>`:'';
 
 // فلتر الحساب في صفحة المصروفات والإيرادات. S.af: r كل الإيرادات، e كل المصروفات، أو مفتاح حساب كما في كشف الحساب
-const AUTO=['com','mnt','ann','ac','wat'];
 const afG=()=>[['الإيرادات',[['r','كل الإيرادات'],...AUTO.map(k=>['r:'+k,REV[k]]),...incInfo().map(c=>[iK({cat:c.k}),c.n])]],['المصروفات',[['e','كل المصروفات'],...catInfo().map(c=>['e:'+c.k,c.n])]],['المسحوبات',[['x:draw','كل المسحوبات']]]];
 const afN=()=>afG().flatMap(g=>g[1]).find(x=>x[0]===S.af)?.[1]||'';
 const afSel=()=>`<label>الحساب<select id="faf" data-s="af"><option value="">كل الحسابات</option>${afG().map(([l,o])=>`<optgroup label="${l}">${opt(o,S.af||'')}</optgroup>`).join('')}</select></label>`;
 // بنود الحساب المختار: [التاريخ، العمارة، البيان، المبلغ، زر التعديل]
 const afRows=bs=>{const k=S.af,P=period();
-  if(k==='r'||AUTO.includes(k.slice(2))&&k[0]==='r')return posts(bs,P).filter(x=>k==='r'?x.k[0]==='r':x.k===k).map(x=>[x.d||x.m,x.b,x.t+(k==='r'?' · '+acName(x.k):''),r3(x.cr-x.dr),'']);
+  if(k==='r'||AUTO.includes(k.slice(2))&&k[0]==='r')return posts(bs,P).filter(x=>k==='r'?x.k[0]==='r':x.k===k).map(x=>[x.d||x.m,x.b,x.t+(k==='r'?' · '+acName(x.k):''),r3(x.cr-x.dr),x.i?btn(PEN+'تعديل','tx',{b:x.b,m:x.m,id:x.i}):'']);
   return txList(bs).filter(([,,,t])=>k==='x:draw'?isDraw(t):k==='e'?t.k==='exp':k[0]==='e'?t.k==='exp'&&(t.cat||'other')===k.slice(2):t.k==='inc'&&iK(t)===k).map(([b,m,id,t])=>[t.d||m,b,[t.s||(t.k==='inc'?INC[incOf(t)]:CAT[t.cat]),t.n].filter(Boolean).join(' · '),+t.a,btn(PEN+'تعديل',isDraw(t)?'draw':'tx',{b,m,id})])};
 const afB=R=>{const g={};for(const x of R)g[x[1]]=[(g[x[1]]?.[0]||0)+1,r3((g[x[1]]?.[1]||0)+x[3])];return[...bids(),...offs()].filter(b=>g[b]).map(b=>[bname(b),...g[b]])};
 function afView(bs){const R=afRows(bs),B=afB(R),t=r3(R.reduce((s,x)=>s+x[3],0)),E=R.some(x=>x[4]),n=afN(),d=x=>/^\d{4}-\d\d$/.test(x)?h(mname(x)):dt(x);
@@ -519,7 +518,7 @@ home:{bar:()=>per(MY),draw(){
   <section><header><h2>يحتاج متابعة</h2></header>${al.length?`<ul class="al">${al.slice(0,20).map(x=>`<li><span>${x[0]}</span>${x[1]}</li>`).join('')}</ul>`:'<p class="mut">لا يوجد شيء متأخر.</p>'}</section></div>`}},
 
 rent:{bar:()=>selB(1)+per(MY)+`<label>بحث<input id="fq" data-s="q" value="${h(S.q)}" placeholder="اسم أو رقم وحدة"></label>`+seg('f',[['all','الكل'],['no','لم يُحصّل'],['yes','تم تحصيله'],['own','لم يُحوّل']])+'<span class="sp"></span>'+btn(CAM+'الإدخال الذكي'+(SC.items.length?` (${SC.items.length})`:''),'goto',{to:'scan'},'ic'),draw(){
-  const all=S.b==='all',one=S.per==='m',open=one&&needOpen(S.m,all?bids():[S.b]);if(open)return open;const bs=all?bids():[S.b],P=period(),t=sum(bs,P);for(const k of['due','paid','rem','out','com','mnt','wat','pay'])t[k]||=0;
+  const all=S.b==='all',one=S.per==='m',open=one&&needOpen(S.m,all?bids():[S.b]);if(open)return open;const bs=all?bids():[S.b],P=period(),t=sum(bs,P);for(const k of['due','paid','rem','out','com','mnt','wat','pay'])t[k]=r3((t[k]||0)-(t['m_'+k]||0));
   const list=rentList(bs),E=ed('rent');
   const K=`<div class="kpi">${kpi('المستحق',kd(t.due))}${kpi('المحصل',kd(t.paid))}${kpi(S.per==='r'?'المتبقي في آخر الفترة':'المتبقي',kd(t.rem),t.rem?'hot':'')}${kpi('المحول للملاك',kd(t.out))}${kpi('عمولة',kd(t.com))}${kpi('صيانة شهرية وماء',kd(t.mnt+t.wat))}</div>`;
   // وحدة ليست في كشف الشهر (الرسم موجود في الرئيسية فقط)
@@ -610,14 +609,14 @@ const ecBar=()=>{if(S.rep!=='costs')return'';const t=sum(finB(),yper()).cats,ks=
 const ACX={'x:cash':['النقدية (الخزينة)',1],'x:own':['أمانات الملاك',-1],'x:min':['تحويلات واردة وإيداعات',-1],'x:mout':['تحويلات صادرة',1],'x:draw':['المسحوبات',1]};
 const acName=k=>ACX[k]?.[0]||(k[0]==='r'?k==='r:inc'?INC.inc:k.startsWith('r:i_')?INC[k.slice(4)]:REV[k.slice(2)]:CAT[k.slice(2)])||k.slice(2),acSide=k=>ACX[k]?.[1]??(k[0]==='r'?-1:1);
 const ACG=[['r','الإيرادات'],['e','المصروفات'],['x','الخزينة والملاك']];
-const iK=t=>incOf(t)==='inc'?'r:inc':'r:i_'+incOf(t);
+const iK=t=>incOf(t)==='inc'||AUTO.includes(incOf(t))?'r:'+incOf(t):'r:i_'+incOf(t);
 function posts(B,P){const o=[],on=new Set(B),put=(b,m,d,k,t,dr,cr)=>{dr=r3(dr);cr=r3(cr);if(dr||cr)o.push({b,m,d:d||'',k,t,dr,cr})};
   for(const [,d] of ents(D.months)){if(!on.has(d.b))continue;const {b,m}=d;
     for(const [u,r] of ents(d.rows)){const c=calcRow(r,b,u,m),w=[`وحدة ${uno(b,u)}`,r.t||r.o].filter(Boolean).join(' · ');
       if(inP(P,m,r.pd)){const t=`تحصيل ${mname(m)} · ${w}`;put(b,m,r.pd,'x:cash',t,c.paid,0);for(const f of['com','wat','mnt'])put(b,m,r.pd,'r:'+f,t,0,c[f]);put(b,m,r.pd,'x:own',t,0,c.paid-c.com-c.wat-c.mnt)}
       const od=r.od||r.pd;if(c.out&&inP(P,m,od)){const t=`تحويل للمالك ${mname(m)} · وحدة ${uno(b,u)}${r.o?' · '+r.o:''}`;put(b,m,od,'x:own',t,c.out,0);put(b,m,od,'x:cash',t,0,c.out)}}
-    for(const [,t] of ents(d.tx)){if(!inP(P,m,t.d))continue;const a=+t.a||0,e='e:'+(t.cat||'other'),s=[t.s||(t.k==='exp'?acName(e):t.k==='inc'?acName(iK(t)):''),t.n].filter(Boolean).join(' · ');
-      const [x,y]={exp:[e,'x:cash'],inc:['x:cash',iK(t)],in:['x:cash','x:min'],out:[isDraw(t)?'x:draw':'x:mout','x:cash']}[t.k]||[];if(x){put(b,m,t.d,x,s,a,0);put(b,m,t.d,y,s,0,a)}}}
+    for(const [i,t] of ents(d.tx)){if(!inP(P,m,t.d))continue;const n0=o.length,a=+t.a||0,e='e:'+(t.cat||'other'),s=[t.s||(t.k==='exp'?acName(e):t.k==='inc'?acName(iK(t)):''),t.n].filter(Boolean).join(' · ');
+      const [x,y]={exp:[e,'x:cash'],inc:['x:cash',iK(t)],in:['x:cash','x:min'],out:[isDraw(t)?'x:draw':'x:mout','x:cash']}[t.k]||[];if(x){put(b,m,t.d,x,s,a,0);put(b,m,t.d,y,s,0,a)}for(let j=n0;j<o.length;j++)o[j].i=i}}
   for(const [,d] of ents(D.dues))if(on.has(d.b))for(const [u,r] of ents(d.rows))for(const [,p] of ents(r.pays)){const q=payD(d.b,{...p,u});if(!inP(P,p.m,q))continue;
     const ac=p.k==='ac',t=`${ac?'صيانة تكييف':'صيانة سنوية'} ${d.y} · وحدة ${uno(d.b,u)}${p.via==='rent'?' · خصم من الإيجار':''}`;put(d.b,p.m,q,p.via==='rent'?'x:own':'x:cash',t,p.a,0);put(d.b,p.m,q,ac?'r:ac':'r:ann',t,0,p.a)}
   const key=x=>x.d||mend(x.m);return o.map((x,i)=>[key(x),i,x]).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:a[1]-b[1]).map(x=>x[2])}
@@ -652,8 +651,8 @@ const REP={
     o.h('حقوق المكتب');o.add('الأرصدة الافتتاحية',g('open'));o.add('أرباح السنوات السابقة',g('old'));o.add('صافي دخل السنة حتى تاريخه',g('cur'));o.add('تحويلات وإيداعات ناقص مسحوبات',g('mv'));o.add('إجمالي حقوق المكتب',g('equity'),'tot');
     o.add('إجمالي الالتزامات والحقوق',g('total'),'net');return o.end()},
   flow(){const C=cols(),T=C.map(c=>sum(c[1],c[2])),op=C.map(c=>r3(openSum(c[1])+(sum(c[1],before(c[2][0])).cash||0))),g=(k,s=1)=>T.map(t=>s*(t[k]||0)),o=sheet(`حركة الخزينة · ${who()} · ${pLab()}`,C);
-    o.add('الرصيد أول الفترة',op,'tot');o.h('المقبوضات');o.add('إيجارات وصيانة شهرية محصلة',g('paid'));o.add('صيانة سنوية وتكييف',g('cashAnn'));o.add('إيرادات أخرى',g('inc'));o.add('تحويلات واردة وإيداعات',g('min'));
-    const i=T.map(t=>(t.paid||0)+(t.cashAnn||0)+(t.inc||0)+(t.min||0));o.add('إجمالي المقبوضات',i,'tot');o.h('المدفوعات');o.add('محول للملاك',g('out'));o.add('مصروفات',g('exp'));o.add('تحويلات صادرة ومسحوبات',g('mout'));
+    o.add('الرصيد أول الفترة',op,'tot');o.h('المقبوضات');o.add('إيجارات وصيانة شهرية محصلة',g('paid'));o.add('صيانة سنوية وتكييف',g('cashAnn'));o.add('إيرادات أخرى',T.map(t=>(t.inc||0)+(t.man||0)));o.add('تحويلات واردة وإيداعات',g('min'));
+    const i=T.map(t=>(t.paid||0)+(t.cashAnn||0)+(t.inc||0)+(t.man||0)+(t.min||0));o.add('إجمالي المقبوضات',i,'tot');o.h('المدفوعات');o.add('محول للملاك',g('out'));o.add('مصروفات',g('exp'));o.add('تحويلات صادرة ومسحوبات',g('mout'));
     const x=T.map(t=>(t.out||0)+(t.exp||0)+(t.mout||0));o.add('إجمالي المدفوعات',x,'tot');o.add('الرصيد آخر الفترة',op.map((v,n)=>v+i[n]-x[n]),'net');return o.end()},
   trial(){const B=finB(),e=endM(),p=position(B,e),t=sum(B,ytd(e)),rows=[],a=(n,v)=>{v=r3(v);if(v)rows.push([n,v>0?v:0,v<0?-v:0])};
     a('النقدية في الخزائن',p.cash);a('محول للملاك بالزيادة',p.adv);a('أمانات للملاك',-p.trust);a('الأرصدة الافتتاحية',-p.open);a('أرباح السنوات السابقة',-p.old);a('تحويلات وإيداعات ومسحوبات',-p.mv);

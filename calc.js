@@ -24,8 +24,9 @@ const incInfo=()=>incAll().filter(x=>!x.del);
 const isDraw=t=>t.k==='out'&&(!!t.w||/خارج البرنامج/.test(t.s||''));
 // أسماء الحسابات التلقائية تُعدّل من الإعدادات cfg().rev
 const REV0={com:'عمولات تحصيل إيجار الشقق',mnt:'إيراد الصيانة الشهرية',ann:'إيراد الصيانة السنوية',ac:'إيراد صيانة التكييف',wat:'إيراد الماء الخارجي',inc:'إيرادات أخرى'},REV={...REV0};
+const AUTO=['com','mnt','ann','ac','wat'];
 let memo={},payIdx=null;
-function dirty(){memo={};payIdx=null;for(const c of catAll())CAT[c.k]=c.n;for(const c of incAll())INC[c.k]=c.n;for(const k in REV0)REV[k]=k==='inc'?INC.inc:cfg().rev?.[k]||REV0[k]}
+function dirty(){memo={};payIdx=null;for(const c of catAll())CAT[c.k]=c.n;for(const c of incAll())INC[c.k]=c.n;for(const k in REV0)REV[k]=k==='inc'?INC.inc:cfg().rev?.[k]||REV0[k];for(const k of AUTO)INC[k]=REV[k]}
 // دفعات الصيانة السنوية مفهرسة حسب شهر الإثبات
 function pays(b,m){
   if(!payIdx){payIdx={};for(const [,d] of ents(D.dues))for(const [u,r] of ents(d.rows))for(const [id,p] of ents(r.pays))(payIdx[mkey(d.b,p.m)]??=[]).push({u,id,y:d.y,...p})}
@@ -79,10 +80,11 @@ function calcRange(b,tok){
 }
 function addTx(s,t){const a=+t.a||0;
   if(t.k==='exp'){s.exp+=a;s.cats[t.cat||'other']=(s.cats[t.cat||'other']||0)+a}
+  else if(t.k==='inc'&&AUTO.includes(t.cat)){s[t.cat]+=a;s['m_'+t.cat]=(s['m_'+t.cat]||0)+a;s.man=(s.man||0)+a} // إيراد يدوي على حساب تلقائي
   else if(t.k==='inc'){s.inc+=a;s.ics[incOf(t)]=(s.ics[incOf(t)]||0)+a}else if(t.k==='in')s.min+=a;else if(t.k==='out')s.mout+=a}
 function total(s){
   s.rev=s.com+s.mnt+s.ann+s.ac+s.wat+s.inc;s.net=s.rev-s.exp;
-  s.cash=s.paid+s.cashAnn+s.inc+s.min-s.exp-s.out-s.mout;
+  s.cash=s.paid+s.cashAnn+s.inc+(s.man||0)+s.min-s.exp-s.out-s.mout;
   for(const f in s)if(typeof s[f]==='number')s[f]=r3(s[f]);
   return s;
 }
