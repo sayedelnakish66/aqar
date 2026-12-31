@@ -1,7 +1,10 @@
+/* حروف Arial العربية أصغر من أرقامه، فتُكبّر وحدها لتتساوى معها */
+@font-face{font-family:ArialAr;src:local("Arial"),local("ArialMT");font-weight:400;size-adjust:116%;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:ArialAr;src:local("Arial Bold"),local("Arial-BoldMT");font-weight:600 700;size-adjust:114%;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF}
 :root{color-scheme:light dark;
 --bg:light-dark(#fbfbf2,#0d1c24);--sea:light-dark(#cfe3f3,#14323f);--ink:light-dark(#13242e,#e8f1f2);--mut:light-dark(#4d626d,#9db4be);
 --line:light-dark(#cfd8d4,#2b434f);--panel:light-dark(#ffffff,#132730);--rev:light-dark(#2e75b6,#4d9bd6);--exp:light-dark(#b8601f,#c9722f);
---hot:light-dark(#c00f69,#ff6fb0);--hotbg:light-dark(#d6127e,#c2136f);--done:light-dark(#2e75b6,#3a82bd);--head:Arial,"Segoe UI",Tahoma,"Noto Sans Arabic",sans-serif;
+--hot:light-dark(#c00f69,#ff6fb0);--hotbg:light-dark(#d6127e,#c2136f);--done:light-dark(#2e75b6,#3a82bd);--head:ArialAr,Arial,"Segoe UI",Tahoma,"Noto Sans Arabic",sans-serif;
 --th:light-dark(#9dc3e6,#24506f);--band:light-dark(#eef5fb,#172f3b);--grid:light-dark(#b4c9db,#2f4a58);--tot:light-dark(#2e75b6,#2a659a);--net:light-dark(#1f5c99,#1f5c99);--grp:light-dark(#dde3e8,#29414d);--hd:light-dark(#1f5c99,#a9d0f0)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -189,3 +192,4 @@ tfoot .hot,tfoot .mut,tr.tot .hot,tr.tot .mut,tr.net .hot,tr.net .mut{color:inhe
 @media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}.scroll>table>tfoot>tr,.scroll>table>tbody>tr.tot,.scroll>table>tbody>tr.net{background:#d9d9d9!important;color:#000!important}}
 .two.wide{grid-template-columns:minmax(0,1fr)}@media(min-width:1280px){.two.wide{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}}
 .bdt table.fin td:first-child{min-width:128px}@media(min-width:701px){.scroll>table td[data-l="البند"]{min-width:140px}}
+.bdt table.fin>thead>tr>th:first-child{background:var(--th)}
