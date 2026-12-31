@@ -40,6 +40,8 @@ const dkey=(d,m,k)=>!d?mend(m):k!=='m'?d:d<m+'-01'?m+'-01':d>mend(m)?mend(m):d;
 const over=(m,t)=>m+'-01'<=t.z&&mend(m)>=t.a;
 // هل الحركة (شهرها m وتاريخها d) داخل الفترة P؟ P قائمة شهور أو رموز فترات
 const inP=(P,m,d)=>P.some(p=>{if(!isR(p))return p===m;const t=rget(p),x=dkey(d,m,t.k);return x>=t.a&&x<=t.z});
+// طريقة تحصيل الإيجار: r.way على صف الشهر
+const WAY={cash:'كاش',link:'لينك',chq:'شيك',bank:'تحويل بنكي',other:'أخرى'},wayN=r=>WAY[r.way]||'';
 const rowOf=(b,u,m)=>D.months[mkey(b,m)]?.rows?.[u];
 const payD=(b,p)=>p.via==='rent'&&rowOf(b,p.u,p.m)?rowOf(b,p.u,p.m).pd:p.d; // المخصوم من الإيجار يتبع تاريخ تحصيل الإيجار
 // صف الوحدة كما يظهر داخل الفترة: المقبوض والمحول بتاريخهما، والمتبقي كما هو في آخر يوم من الفترة
