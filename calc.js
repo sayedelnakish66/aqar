@@ -22,9 +22,10 @@ const incAll=()=>{const c=cfg().icats||{};return[...new Set([...Object.keys(INC0
 const incInfo=()=>incAll().filter(x=>!x.del);
 // المسحوبات: صادر من الخزينة لشخص. w = رقم الشريك أو x لغيره
 const isDraw=t=>t.k==='out'&&(!!t.w||/خارج البرنامج/.test(t.s||''));
-const REV={com:'عمولات تحصيل إيجار الشقق',mnt:'إيراد الصيانة الشهرية',ann:'إيراد الصيانة السنوية',ac:'إيراد صيانة التكييف',wat:'إيراد الماء الخارجي',inc:'إيرادات أخرى'};
+// أسماء الحسابات التلقائية تُعدّل من الإعدادات cfg().rev
+const REV0={com:'عمولات تحصيل إيجار الشقق',mnt:'إيراد الصيانة الشهرية',ann:'إيراد الصيانة السنوية',ac:'إيراد صيانة التكييف',wat:'إيراد الماء الخارجي',inc:'إيرادات أخرى'},REV={...REV0};
 let memo={},payIdx=null;
-function dirty(){memo={};payIdx=null;for(const c of catAll())CAT[c.k]=c.n;for(const c of incAll())INC[c.k]=c.n}
+function dirty(){memo={};payIdx=null;for(const c of catAll())CAT[c.k]=c.n;for(const c of incAll())INC[c.k]=c.n;for(const k in REV0)REV[k]=k==='inc'?INC.inc:cfg().rev?.[k]||REV0[k]}
 // دفعات الصيانة السنوية مفهرسة حسب شهر الإثبات
 function pays(b,m){
   if(!payIdx){payIdx={};for(const [,d] of ents(D.dues))for(const [u,r] of ents(d.rows))for(const [id,p] of ents(r.pays))(payIdx[mkey(d.b,p.m)]??=[]).push({u,id,y:d.y,...p})}
