@@ -2,9 +2,9 @@
 self.UI2=x=>{
 const {V,A,S,TABS,RG,REP,h,kd,f0,r3,btn,at,tbl,can,ed,may,conAlerts,rentList,uno,bids,offs,mname,ownS,D,period,soKey,guard,snap,pen,facade,key,madd}=x;
 const $=s=>document.querySelector(s),nav=$('#nav'),view=$('#view'),bar=$('#bar');
-const P={home:'M3 11l9-7 9 7v9h-6v-6H9v6H3z',rent:'M4 7h16v11H4zM4 11h16M8 15h3',annual:'M5 6h14v14H5zM5 10h14M9 3v4M15 3v4',money:'M7 4v15M4 16l3 3 3-3M17 20V5M14 8l3-3 3 3',contracts:'M6 3h8l4 4v14H6zM9 11h6M9 15h6',journal:'M5 4h13v16H5zM9 4v16M12 9h3M12 13h3',find:'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l4 4',reports:'M4 20h16M7 16v-5M12 16V6M17 16v-8',setup:'M5 20V4h9v16M14 9h5v11M8 8h3M8 12h3M8 16h3M3 20h18',options:'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',more:'M4 7h16M4 12h16M4 17h16'};
+const P={home:'M3 11l9-7 9 7v9h-6v-6H9v6H3z',rent:'M4 7h16v11H4zM4 11h16M8 15h3',annual:'M5 6h14v14H5zM5 10h14M9 3v4M15 3v4',income:'M12 4v11M8 11l4 4 4-4M4 20h16',money:'M12 15V4M8 8l4-4 4 4M4 20h16',contracts:'M6 3h8l4 4v14H6zM9 11h6M9 15h6',journal:'M5 4h13v16H5zM9 4v16M12 9h3M12 13h3',find:'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l4 4',reports:'M4 20h16M7 16v-5M12 16V6M17 16v-8',setup:'M5 20V4h9v16M14 9h5v11M8 8h3M8 12h3M8 16h3M3 20h18',options:'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',more:'M4 7h16M4 12h16M4 17h16'};
 const ic=k=>`<svg class="ni" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[k]}"/></svg>`;
-const G=[['الشغل اليومي',['home','rent','annual','money','contracts']],['الحسابات والمراجعة',['journal','find','reports']],['بيانات المكتب',['setup','options']]],T=Object.fromEntries(TABS);
+const G=[['الشغل اليومي',['home','rent','annual','income','money','contracts']],['الحسابات والمراجعة',['journal','find','reports']],['بيانات المكتب',['setup','options']]],T=Object.fromEntries(TABS);
 const cur=()=>x.tab==='scan'?'rent':x.tab;
 let rep=null; // هل قائمة التقارير مفتوحة؟
 
@@ -18,7 +18,7 @@ function drawNav(){
   const link=k=>`<a href="#${k}"${k===c?' aria-current="page"':''}>${ic(k)}<span>${T[k]}</span>${k==='contracts'&&n?`<b class="bdg" title="مواعيد قريبة">${n}</b>`:''}</a>`;
   nav.innerHTML=G.map(([g,l])=>{const L=l.filter(k=>can(k));return L.length?`<div class="ng" role="group" aria-label="${g}"><span class="nl">${g}</span>${L.map(k=>k!=='reports'?link(k):
     `<button type="button" class="nb${c==='reports'?' on':''}" data-rep-t aria-expanded="${open}">${ic(k)}<span>${T[k]}</span></button>${open?`<div class="nr">${RG.map(([q,r])=>`<span>${q}</span>${r.map(([i,t])=>`<button type="button" ${at('rep',{rep:i})}${c==='reports'&&S.rep===i?' aria-current="page"':''}>${t}</button>`).join('')}`).join('')}</div>`:''}`).join('')}</div>`:''}).join('');
-  mbar.innerHTML=['home','rent','money','find'].filter(k=>can(k)).map(k=>`<a href="#${k}"${k===c?' aria-current="page"':''}>${ic(k)}<span>${{rent:'التحصيل',money:'المصروفات',find:'بحث'}[k]||T[k]}</span></a>`).join('')+`<button type="button" data-more aria-expanded="false">${ic('more')}<span>المزيد</span></button>`;
+  mbar.innerHTML=['home','rent','income','money'].filter(k=>can(k)).map(k=>`<a href="#${k}"${k===c?' aria-current="page"':''}>${ic(k)}<span>${{rent:'التحصيل'}[k]||T[k]}</span></a>`).join('')+`<button type="button" data-more aria-expanded="false">${ic('more')}<span>المزيد</span></button>`;
   pt.hidden=x.tab==='home';pt.textContent=x.tab==='scan'?'الإدخال الذكي':c==='none'?'':T[c]||'';
 }
 document.addEventListener('click',e=>{
@@ -44,7 +44,7 @@ V.home.draw=()=>{
   // المتأخرات مجمعة لكل وحدة، الأكبر أولاً
   const g={};for(const a of arrears())(g[a.b+'|'+a.u]??={b:a.b,u:a.u,who:'',ms:[],t:0},g[a.b+'|'+a.u].ms.push(a.m),g[a.b+'|'+a.u].t=r3(g[a.b+'|'+a.u].t+a.a),a.who&&(g[a.b+'|'+a.u].who=a.who));
   const L=Object.values(g).sort((a,b)=>b.t-a.t),li=[...(al?.querySelectorAll('li')||[])].filter(l=>!l.textContent.startsWith('متأخرات إيجار'));
-  const q=[['rent','تحصيل إيجار',at('quick',{to:'rent'})],['tx','مصروف أو إيراد',at('tx')],['draw','سحب',at('draw')],['jr','قيد يومية',at('jr')],['goto','الإدخال الذكي',at('goto',{to:'scan'}),'scan']];
+  const q=[['rent','تحصيل إيجار',at('quick',{to:'rent'})],['tx','مصروف',at('tx')],['tx','إيراد',at('tx',{k:'inc'})],['draw','سحب',at('draw')],['jr','قيد يومية',at('jr')],['goto','الإدخال الذكي',at('goto',{to:'scan'}),'scan']];
   const qk=q.filter(([a,,,s])=>a==='rent'?ed('rent'):s?ed('scan'):may(a)&&(a!=='jr'||can('journal'))).map(([,n,a],i)=>`<button type="button" class="${i?'':'p'}" ${a}>${n}</button>`).join('');
   return`${out(call)}${city()}${qk?`<div class="qk">${qk}</div>`:''}
   <div class="hm"><div class="fu"><h2>يحتاج متابعة</h2>
