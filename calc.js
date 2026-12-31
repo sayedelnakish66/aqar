@@ -22,7 +22,7 @@ const incAll=()=>{const c=cfg().icats||{};return[...new Set([...Object.keys(INC0
 const incInfo=()=>incAll().filter(x=>!x.del);
 // المسحوبات: صادر من الخزينة لشخص. w = رقم الشريك أو x لغيره
 const isDraw=t=>t.k==='out'&&(!!t.w||/خارج البرنامج/.test(t.s||''));
-const REV={com:'عمولات التحصيل',mnt:'صيانة شهرية',ann:'صيانة سنوية',ac:'صيانة تكييف',wat:'الماء',inc:'إيرادات أخرى'};
+const REV={com:'عمولات تحصيل إيجار الشقق',mnt:'إيراد الصيانة الشهرية',ann:'إيراد الصيانة السنوية',ac:'إيراد صيانة التكييف',wat:'إيراد الماء الخارجي',inc:'إيرادات أخرى'};
 let memo={},payIdx=null;
 function dirty(){memo={};payIdx=null;for(const c of catAll())CAT[c.k]=c.n;for(const c of incAll())INC[c.k]=c.n}
 // دفعات الصيانة السنوية مفهرسة حسب شهر الإثبات
