@@ -545,17 +545,17 @@ const qHit=q=>{const W=digits(q).trim().split(/\s+/).filter(Boolean);return c=>{
 const reFoot=(ft,all,rows)=>ft&&rows.length?ft.map((v,i)=>typeof v!=='number'?v:Math.abs(r3(all.reduce((s,x)=>s+(+x[i]||0),0))-v)<.001?r3(rows.reduce((s,x)=>s+(+x[i]||0),0)):''):null;
 // خانات البحث: rq الحساب (أو الاسم)، rs البيان، rn المبلغ
 const RQL={shares:'العمارة',compare:'العمارة',draws:'الاسم',owner:'الوحدة أو المستأجر',arrears:'الاسم أو الوحدة',trust:'الاسم أو الوحدة',result:'الشهر'},RQS=()=>S.rep==='ledger'||S.rep==='draws';
-function rqBar(){const l=RQL[S.rep]||'الحساب',r=REP[S.rep](),K=r.kinds||{},L=S.rep==='draws'?drawG(drawsIn(finB())).map(x=>x[0]):['owner','arrears','trust'].includes(S.rep)?[]:r.rows.filter((_,i)=>!K[i]).map(x=>x[0]);
-  return`<label class="zq">${l}<input id="frq" data-s="rq" type="search" list="rql" value="${h(S.rq)}" placeholder="اكتب ${l}${L.length?' أو اختر من القائمة':''}"><datalist id="rql">${[...new Set(L)].map(x=>`<option value="${h(x)}">`).join('')}</datalist></label>${RQS()?`<label class="zs">البيان<input id="frs" data-s="rs" type="search" value="${h(S.rs)}" placeholder="اسم، وحدة 2/3، تاريخ"></label>`:''}<label>المبلغ<input id="frn" data-s="rn" type="search" inputmode="decimal" class="zn" value="${h(S.rn)}"></label>`}
+function rqBar(){const l=RQL[S.rep]||'الحساب';
+  return`<label class="zq">${l}<input id="frq" data-s="rq" type="search" autocomplete="off" value="${h(S.rq)}" placeholder="اكتب ${l}"></label>${RQS()?`<label class="zs">البيان<input id="frs" data-s="rs" type="search" autocomplete="off" value="${h(S.rs)}" placeholder="اسم، وحدة 2/3، تاريخ"></label>`:''}<label>المبلغ<input id="frn" data-s="rn" type="search" autocomplete="off" inputmode="decimal" class="zn" value="${h(S.rn)}"></label>`}
 function repV(){const r=REP[S.rep]();if(!S.rq&&!S.rs&&!S.rn||!r.rows.length)return r;const none='لا توجد نتائج لهذا البحث في التقرير.',tx=c=>c.filter(x=>typeof x!=='number'),
     A=S.rq?qHit(S.rq):()=>true,B=S.rs&&RQS()?qHit(S.rs):()=>true,n0=S.rn?Math.abs(np(S.rn)):null,num=c=>n0===null||c.some(x=>typeof x==='number'&&r3(Math.abs(x))===n0),mv=!!(S.rs&&RQS()||S.rn);
-  // كشف حساب: الاسم يختار الحسابات، والبيان والمبلغ يفلتران حركاتها
-  if(r.ks){const L=posts(finB(),period()),subs={},T=x=>x.length;let I=r.rows.map((x,i)=>i).filter(i=>A([r.rows[i][0]]));
-    I=I.filter(i=>{const k=r.ks[i];if(!mv){if(r.subs[k]||I.length===1)subs[k]=r.subs[k]||acRows(k,L,acLast);return true}
+  // كشف حساب: الاسم يختار الحسابات، والبيان والمبلغ يفلتران حركاتها. التفاصيل تظهر بالسهم فقط
+  if(r.ks){const L=posts(finB(),period()),subs={},found={},T=x=>x.length;let I=r.rows.map((x,i)=>i).filter(i=>A([r.rows[i][0]]));
+    I=I.filter(i=>{const k=r.ks[i];if(!mv){if(r.subs[k])subs[k]=r.subs[k];return true}
       const a=acRows(k,L,acLast),R=a.rows.filter(x=>(x[T(x)-3]!==''||x[T(x)-2]!=='')&&B(tx(x.slice(0,-3)))&&num(x.slice(-3,-1)));if(!R.length)return false;
-      subs[k]={...a,note:`${R.length} حركة مطابقة.`,rows:R,foot:a.foot&&reFoot(a.foot.map((v,j)=>j===a.foot.length-1?'':v),a.rows,R)};return true});
-    const rows=I.map(i=>{const x=r.rows[i],a=subs[r.ks[i]];if(!mv)return x;const q=j=>r3(a.rows.reduce((s,y)=>s+(+y[y.length-j]||0),0)),d=q(3),c=q(2);return[x[0],x[1],'',d,c,r3(acSide(r.ks[i])*(d-c))]});
-    return{...r,none,note:mv?'المدين والدائن هنا للحركات المطابقة للبحث فقط.':r.note,rows,ks:I.map(i=>r.ks[i]),subs,foot:rows.length>1?['الإجمالي','','',r3(rows.reduce((s,x)=>s+(+x[3]||0),0)),r3(rows.reduce((s,x)=>s+(+x[4]||0),0)),'']:null}}
+      found[k]={...a,note:`${R.length} حركة مطابقة.`,rows:R,foot:a.foot&&reFoot(a.foot.map((v,j)=>j===a.foot.length-1?'':v),a.rows,R)};return true});
+    const rows=I.map(i=>{const x=r.rows[i],a=found[r.ks[i]];if(!mv)return x;if(S.ax.includes(r.ks[i]))subs[r.ks[i]]=a;const q=j=>r3(a.rows.reduce((s,y)=>s+(+y[y.length-j]||0),0)),d=q(3),c=q(2);return[x[0],x[1],'',d,c,r3(acSide(r.ks[i])*(d-c))]});
+    return{...r,none,note:mv?'المدين والدائن هنا للحركات المطابقة للبحث فقط. اضغط على السهم بجانب الحساب لعرضها.':r.note,rows,ks:I.map(i=>r.ks[i]),subs,foot:rows.length>1?['الإجمالي','','',r3(rows.reduce((s,x)=>s+(+x[3]||0),0)),r3(rows.reduce((s,x)=>s+(+x[4]||0),0)),'']:null}}
   const K=r.kinds||{},all=['owner','arrears','trust'].includes(S.rep);
   if(S.rep==='draws'){const rows=[],kinds={};let t=0,on=false,sec=null;r.rows.forEach((x,i)=>{const k=K[i];if(k==='sec'){on=A([x[0]]);sec=x}else if(!k&&on&&B(tx(x))&&num(x)){if(sec){kinds[rows.length]='sec';rows.push(sec);sec=null}rows.push(x);t=r3(t+x[3])}});
     if(rows.length){kinds[rows.length]='net';rows.push(['المجموع','','',t])}return{...r,none,rows,kinds,after:[]}}
