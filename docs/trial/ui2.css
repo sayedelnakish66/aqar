@@ -24,7 +24,7 @@ section>header .cl{margin-inline-start:0}section>header:has(.cl)>.mut{margin-inl
 .fd summary{cursor:pointer;padding:10px 0;color:var(--mut)}
 .mn{display:grid;gap:26px}.mn>.kpi{background:var(--sea);border-radius:14px;padding:20px 22px}.mn section{margin:0}.mn section h2{font-size:17px}.mn section .kpi div:first-child{border:0}.mn .kpi{display:block}.mn section .kpi{padding:0}.mn section .kpi span{color:var(--mut)}.mn .kpi div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-top:1px solid color-mix(in srgb,var(--ink) 18%,transparent)}
 .mn .kpi .wide{display:grid;justify-content:start;gap:2px;border:0;padding:0 0 14px}.mn .kpi b{font-size:19px}.mn .kpi .big{font-size:40px}.mn .kpi span{color:color-mix(in srgb,var(--ink) 80%,var(--sea))}
-.ct .key{margin:0}.city{margin-inline:0;padding:24px 24px 0;border-radius:14px 14px 0 0}
+.ct{margin:0 0 30px}.ct .key{margin:0}.city{margin-inline:0;padding:24px 24px 0;border-radius:14px 14px 0 0}
 }
 @media screen and (min-width:901px){
 body{display:grid;grid-template-columns:var(--side) minmax(0,1fr);align-items:start}

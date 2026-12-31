@@ -1,6 +1,6 @@
 // الشكل الجديد: قائمة جانبية، رئيسية للشغل اليومي، وجداول أسهل. يُركّب فوق app.js دون تغيير حساباته.
 self.UI2=x=>{
-const {V,A,S,TABS,RG,REP,h,kd,f0,r3,btn,at,tbl,can,ed,may,conAlerts,rentList,uno,bids,offs,mname,ownS,D,period,soKey,guard,snap,pen}=x;
+const {V,A,S,TABS,RG,REP,h,kd,f0,r3,btn,at,tbl,can,ed,may,conAlerts,rentList,uno,bids,offs,mname,ownS,D,period,soKey,guard,snap,pen,facade,key,madd}=x;
 const $=s=>document.querySelector(s),nav=$('#nav'),view=$('#view'),bar=$('#bar');
 const P={home:'M3 11l9-7 9 7v9h-6v-6H9v6H3z',rent:'M4 7h16v11H4zM4 11h16M8 15h3',annual:'M5 6h14v14H5zM5 10h14M9 3v4M15 3v4',money:'M7 4v15M4 16l3 3 3-3M17 20V5M14 8l3-3 3 3',contracts:'M6 3h8l4 4v14H6zM9 11h6M9 15h6',journal:'M5 4h13v16H5zM9 4v16M12 9h3M12 13h3',find:'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l4 4',reports:'M4 20h16M7 16v-5M12 16V6M17 16v-8',setup:'M5 20V4h9v16M14 9h5v11M8 8h3M8 12h3M8 16h3M3 20h18',options:'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',more:'M4 7h16M4 12h16M4 17h16'};
 const ic=k=>`<svg class="ni" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[k]}"/></svg>`;
@@ -30,23 +30,30 @@ addEventListener('hashchange',()=>{rep=null;more(false)});
 
 // ---------- الرئيسية ----------
 A.quick=({to})=>{S.b='all';S.q='';S.per='m';S.f=to==='rent'?'no':'all';location.hash=to};
+// رسم العمارات يظهر دائماً: شهر الصفحة، أو شهر يختاره المستخدم داخل السنة
+let cm='';
+const now=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+const cityM=()=>{if(S.per==='m')return S.m;const y=String(S.y);return cm.startsWith(y)?cm:now().startsWith(y)?now():y+'-12'};
+A.cityM=({d})=>{cm=madd(cityM(),+d);x.redraw();view.querySelector(`[data-a=cityM][data-d="${d}"]`)?.focus({preventScroll:true})};
+const city=()=>{const m=cityM(),m0=S.m,free=S.per!=='m',y=String(S.y);S.m=m;try{return`<section class="ct"><header><h2>تحصيل العمارات، ${h(mname(m))}</h2>${free?`<span class="chips">${madd(m,-1).startsWith(y)?btn('الشهر السابق','cityM',{d:-1}):''}${madd(m,1).startsWith(y)?btn('الشهر التالي','cityM',{d:1}):''}</span>`:''}${key}</header><div class="city">${bids().map(facade).join('')}</div></section>`}finally{S.m=m0}};
 const home0=V.home.draw;
 V.home.draw=()=>{
   const t=document.createElement('template');t.innerHTML=home0();const F=t.content;if(!bids().length)return t.innerHTML;
   const sec=s=>[...F.querySelectorAll('section')].find(q=>q.querySelector('h2')?.textContent.startsWith(s)),out=e=>e?e.outerHTML:'';
-  const call=F.querySelector('.call'),K=F.querySelector('.kpi'),city=F.querySelector('.city'),key=F.querySelector('.key'),al=sec('يحتاج متابعة'),chart=sec('إيرادات ومصروفات');
+  const call=F.querySelector('.call'),K=F.querySelector('.kpi'),al=sec('يحتاج متابعة'),chart=sec('إيرادات ومصروفات');
   // المتأخرات مجمعة لكل وحدة، الأكبر أولاً
   const g={};for(const a of arrears())(g[a.b+'|'+a.u]??={b:a.b,u:a.u,who:'',ms:[],t:0},g[a.b+'|'+a.u].ms.push(a.m),g[a.b+'|'+a.u].t=r3(g[a.b+'|'+a.u].t+a.a),a.who&&(g[a.b+'|'+a.u].who=a.who));
   const L=Object.values(g).sort((a,b)=>b.t-a.t),li=[...(al?.querySelectorAll('li')||[])].filter(l=>!l.textContent.startsWith('متأخرات إيجار'));
   const q=[['rent','تحصيل إيجار',at('quick',{to:'rent'})],['tx','مصروف أو إيراد',at('tx')],['draw','سحب',at('draw')],['jr','قيد يومية',at('jr')],['goto','الإدخال الذكي',at('goto',{to:'scan'}),'scan']];
   const qk=q.filter(([a,,,s])=>a==='rent'?ed('rent'):s?ed('scan'):may(a)&&(a!=='jr'||can('journal'))).map(([,n,a],i)=>`<button type="button" class="${i?'':'p'}" ${a}>${n}</button>`).join('');
   return`${out(call)}${qk?`<div class="qk">${qk}</div>`:''}
+  ${city()}
   <div class="hm"><div class="fu"><h2>يحتاج متابعة</h2>
     ${L.length?`<div class="fh"><h3>إيجارات وصيانة شهرية متأخرة</h3><b class="hot">${kd(L.reduce((s,o)=>s+o.t,0))}</b></div><ul class="al ar">${L.slice(0,5).map(o=>{const m=o.ms.sort()[0];return`<li><span><b>${h(bname(o.b))} ${h(uno(o.b,o.u))}</b> ${h(o.who||'')}<small>${o.ms.length>1?`${o.ms.length} شهور، أقدمها ${h(mname(m))}`:h(mname(m))}</small></span><b>${kd(o.t)}</b>${ed('rent')?btn('تحصيل','collect',{b:o.b,u:o.u,m}):''}</li>`}).join('')}</ul>${can('reports')?`<p class="fm">${btn(L.length>5?`كل المتأخرين (${L.length} وحدة)`:'كشف المتأخرات','goto',{to:'reports',rep:'arrears'})}</p>`:''}`:''}
     ${li.length?`<div class="fh"><h3>مواعيد وتنبيهات</h3></div><ul class="al">${li.slice(0,5).map(l=>l.outerHTML).join('')}</ul>${li.length>5?`<details class="fd"><summary>باقي التنبيهات (${li.length-5})</summary><ul class="al">${li.slice(5).map(l=>l.outerHTML).join('')}</ul></details>`:''}`:''}
     ${L.length||li.length?'':'<p class="mut">لا يوجد شيء متأخر.</p>'}</div>
   <aside class="mn">${out(K)}${out(sec('نصيب الشركاء'))}</aside></div>
-  ${city?`<section class="ct"><header><h2>العمارات</h2>${out(key)}</header>${out(city)}</section>`:''}${out(sec('نتيجة نشاط'))}${out(chart)}`};
+  ${out(sec('نتيجة نشاط'))}${out(chart)}`};
 
 // ---------- التحصيل: الوحدة المتأخرة في سطر واحد لكل الشهور ----------
 const rent0=V.rent.draw;
