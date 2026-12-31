@@ -69,16 +69,16 @@ async function build(P,draw){
   const N=3+P.length*3,x0=pos;w(`xref\n0 ${N}\n0000000000 65535 f \n`+Array.from({length:N-1},(_,i)=>String(off[i+1]).padStart(10,'0')+' 00000 n \n').join('')+`trailer<</Size ${N}/Root 1 0 R>>\nstartxref\n${x0}\n%%EOF`);
   cv.width=cv.height=1;return new Blob(out,{type:'application/pdf'});
 }
-// ---------- سند قبض أو صرف: A5 عرضية، بتقسيم السند اليدوي للمكتب ----------
+// ---------- سند قبض أو صرف: في أعلى ورقة A4 طولية كطباعة أودو، بتقسيم السند اليدوي للمكتب ----------
 // شعار المكتب مرسوم متجهاً: مربع 765×290
 function house(a,b,w,c){const z=w/765;g.save();g.translate(a,b);g.scale(z,z);g.translate(-161,-95);g.fillStyle=g.strokeStyle=c;g.lineJoin='miter';const P=(L,f)=>{g.beginPath();L.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));if(f)g.closePath();f?g.fill():g.stroke()};
   P([[362,101],[772,229],[625,266],[660,331],[541,331]],1);P([[645,279],[803,235],[684,331],[667,320]],1);g.lineWidth=9;P([[350,99],[536,349],[686,349],[818,240]]);g.lineWidth=12;P([[345,127],[200,300]]);P([[165,340],[210,285],[210,340]],1);g.lineWidth=9;P([[822,247],[903,352]]);P([[884,360],[912,360],[893,336]],1);
   for(const [x,y,s] of[[315,258,78],[790,312,48]]){const q=(s-4)/2;for(const i of[0,1])for(const j of[0,1])g.fillRect(x+i*(q+4),y+j*(q+4),q,q)}g.lineWidth=6;P([[161,376],[926,376]]);g.restore()}
-function voucher(v,x){const W=595,H=420,c=x.col,ink='#16203a',t=x.t,r=v.k==='r',L=30,R=W-30,FE='"Times New Roman",Times,serif';cv.width=Math.round(W*K);cv.height=Math.round(H*K);g.setTransform(K,0,0,K,0,0);g.fillStyle='#fff';g.fillRect(0,0,W,H);g.textBaseline='middle';
+function voucher(v,x,H=420){const W=595,c=x.col,ink='#16203a',t=x.t,r=v.k==='r',L=30,R=W-30,FE='"Times New Roman",Times,serif';cv.width=Math.round(W*K);cv.height=Math.round(H*K);g.setTransform(K,0,0,K,0,0);g.fillStyle='#fff';g.fillRect(0,0,W,H);g.textBaseline='middle';
   const T=(s,px,y,z,b,al='right',f=ink,dir='rtl',max=0,fam='')=>{s=String(s??'');const F=()=>{font(z,b);if(fam)g.font=`${b?700:400} ${z}px ${fam}`};F();while(max&&z>6&&g.measureText(s).width>max){z-=.5;F()}g.fillStyle=f;g.textAlign=al;g.direction=dir;g.fillText(s,px,y);return g.measureText(s).width};
   const box=(a,b,w,h,q,lw,f)=>{g.beginPath();g.roundRect(a,b,w,h,q);if(f){g.fillStyle=f;g.fill()}if(lw){g.strokeStyle=c;g.lineWidth=lw;g.stroke()}},dots=(a,b,y)=>{if(b-a<4)return;g.save();g.strokeStyle=c;g.lineWidth=1;g.setLineDash([.1,2.8]);g.lineCap='round';g.beginPath();g.moveTo(a,y+8);g.lineTo(b,y+8);g.stroke();g.restore()};
   // الرأس
-  const side=x.logo?178:255;T(t.ca,R,50,19,1,'right',c,'rtl',side);T(t.ce,L,50,15,1,'left',c,'ltr',side,FE);g.fillStyle=c;g.fillRect(R-side,66,side,1);g.fillRect(L,66,side,1);
+  const side=x.logo?178:255;T(t.ca,R,50,19,1,'right',c,'rtl',side);T(t.ce,L,50,15,1,'left',c,'ltr',side,FE);g.fillStyle=c;g.fillRect(R-side,66,side,1);g.fillRect(L,66,side,1);if(t.ph)T(t.ph,L,79,12,1,'left',c,'ltr',side);
   if(x.logo){if(x.img){const z=Math.min(132/x.img.width,68/x.img.height);g.drawImage(x.img,W/2-x.img.width*z/2,46-x.img.height*z/2,x.img.width*z,x.img.height*z)}else house(W/2-70,20,140,c)}
   // الإطار المزدوج، ثم الخانات الثلاث فوق خطه العلوي
   box(14,118,W-28,290,13,1.6);box(19,123,W-38,280,9,1);
@@ -95,6 +95,6 @@ function voucher(v,x){const W=595,H=420,c=x.col,ink='#16203a',t=x.t,r=v.k==='r',
   [[t.s1,t.s1e,R-75],[t.s2,t.s2e,W/2],[t.s3,t.s3e,L+75]].forEach(([a,b,q])=>{if(!a&&!b)return;T(a,q,336,12.500,1,'center',c,'rtl',150);T(b,q,351,10,1,'center',c,'ltr',150);dots(q-62,q+62,381)});
   if(v.stN){g.save();g.translate(W/2,265);g.rotate(-.3);g.globalAlpha=.17;T(v.stN,0,0,100,1,'center','#c8102e');g.restore()}}
 const preview=(v,x)=>{voucher(v,x);const u=cv.toDataURL('image/png');cv.width=cv.height=1;return u};
-const vouchers=(L,x)=>build(L.map(()=>({w:595,h:420})),i=>voucher(L[i],x));
+const vouchers=(L,x)=>build(L.map(()=>({w:595,h:842})),i=>voucher(L[i],x,842));
 return{make,vouchers,preview};
 })();
