@@ -2,9 +2,9 @@
 self.UI2=x=>{
 const {V,A,S,TABS,RG,REP,h,kd,f0,r3,btn,at,tbl,can,ed,may,conAlerts,rentList,uno,bids,offs,mname,ownS,D,period,soKey,guard,snap,pen,facade,key,madd}=x;
 const $=s=>document.querySelector(s),nav=$('#nav'),view=$('#view'),bar=$('#bar');
-const P={home:'M3 11l9-7 9 7v9h-6v-6H9v6H3z',rent:'M4 7h16v11H4zM4 11h16M8 15h3',annual:'M5 6h14v14H5zM5 10h14M9 3v4M15 3v4',income:'M12 4v11M8 11l4 4 4-4M4 20h16',money:'M12 15V4M8 8l4-4 4 4M4 20h16',contracts:'M6 3h8l4 4v14H6zM9 11h6M9 15h6',journal:'M5 4h13v16H5zM9 4v16M12 9h3M12 13h3',find:'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l4 4',log:'M12 7v5l3 2M4 12a8 8 0 108-8 8 8 0 00-6.500 3.300M5 3v4.500h4.500',reports:'M4 20h16M7 16v-5M12 16V6M17 16v-8',setup:'M5 20V4h9v16M14 9h5v11M8 8h3M8 12h3M8 16h3M3 20h18',options:'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',more:'M4 7h16M4 12h16M4 17h16'};
+const P={home:'M3 11l9-7 9 7v9h-6v-6H9v6H3z',rent:'M4 7h16v11H4zM4 11h16M8 15h3',annual:'M5 6h14v14H5zM5 10h14M9 3v4M15 3v4',income:'M12 4v11M8 11l4 4 4-4M4 20h16',money:'M12 15V4M8 8l4-4 4 4M4 20h16',vouch:'M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6',contracts:'M6 3h8l4 4v14H6zM9 11h6M9 15h6',journal:'M5 4h13v16H5zM9 4v16M12 9h3M12 13h3',find:'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l4 4',log:'M12 7v5l3 2M4 12a8 8 0 108-8 8 8 0 00-6.500 3.300M5 3v4.500h4.500',reports:'M4 20h16M7 16v-5M12 16V6M17 16v-8',setup:'M5 20V4h9v16M14 9h5v11M8 8h3M8 12h3M8 16h3M3 20h18',options:'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',more:'M4 7h16M4 12h16M4 17h16'};
 const ic=k=>`<svg class="ni" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[k]}"/></svg>`;
-const G=[['الشغل اليومي',['home','rent','annual','income','money','contracts']],['الحسابات والمراجعة',['journal','find','log','reports']],['بيانات المكتب',['setup','options']]],T=Object.fromEntries(TABS);
+const G=[['الشغل اليومي',['home','rent','annual','income','money','vouch','contracts']],['الحسابات والمراجعة',['journal','find','log','reports']],['بيانات المكتب',['setup','options']]],T=Object.fromEntries(TABS);
 const cur=()=>x.tab==='scan'?'rent':x.tab;
 let rep=null; // هل قائمة التقارير مفتوحة؟
 
