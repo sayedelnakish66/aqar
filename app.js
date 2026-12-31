@@ -18,7 +18,7 @@ const TABS=[['home','الرئيسية'],['rent','تحصيل الإيجار'],['a
 
 // ---------- الحالة ----------
 let S={b:'all',m:today().slice(0,7),y:+today().slice(0,4),per:'m',rep:'income',q:'',f:'all',own:''},tab='home',db=null,dl=null,ready=0,cur=null;
-try{Object.assign(S,JSON.parse(localStorage.aqar||'{}'),{q:'',ec:[],ac:[],ax:[],af:'',rq:'',zq:'',zb:'',zt:'',za:'',zw:'',zc:'',z1:'',z2:'',n1:'',n2:'',zall:0})}catch{}
+try{Object.assign(S,JSON.parse(localStorage.aqar||'{}'),{q:'',ec:[],ac:[],ax:[],af:'',rq:'',rs:'',rn:'',zq:'',zb:'',zt:'',za:'',zw:'',zc:'',z1:'',z2:'',n1:'',n2:'',zall:0})}catch{}
 const keep=()=>{try{localStorage.aqar=JSON.stringify(S)}catch{}};
 const ym=()=>Array.from({length:12},(_,i)=>`${S.y}-${p2(i+1)}`);
 const tok=()=>{let a=S.from||S.m+'-01',z=S.to||mend(S.m);if(a>z)[a,z]=[z,a];return rtok(a,z,S.rb||'d')};
@@ -178,10 +178,11 @@ const A={
   conV:({cv,cd,cx})=>{S.cv=cv;S.cd=cd||'all';S.cx=cx||'';keep();draw()},
   goCon:({ct,cv,cd})=>{S.b='all';S.ct=ct;S.cv=cv||'';S.cd=cd||'all';S.cx='';keep();location.hash='contracts'},
   zClr:()=>{Object.assign(S,{zq:'',zb:'',zt:'',za:'',zw:'',zc:'',z1:'',z2:'',n1:'',n2:'',zall:0});draw();$('#fzq')?.focus()},
-  rep:({rep})=>{S.rep=rep;S.rq='';ddOn='';keep();if(tab==='reports')draw();else location.hash='reports'},
+  rep:({rep})=>{S.rep=rep;S.rq=S.rs=S.rn='';ddOn='';keep();if(tab==='reports')draw();else location.hash='reports'},
+  rqClr:()=>{S.rq=S.rs=S.rn='';draw();$('#frq')?.focus()},
   dd:({k})=>{ddOn=ddOn===k?'':k;draw();$(`[data-a=dd]`)?.focus()},
   goM:({m})=>{S.m=m;S.per='m';keep();draw()},
-  goto:({to,rep})=>{if(rep){S.rep=rep;S.rq='';S.b='all';if(rep!=='shares'&&rep!=='draws')S.per='y'}keep();if(tab===to)draw();else location.hash=to},
+  goto:({to,rep})=>{if(rep){S.rep=rep;S.rq=S.rs=S.rn='';S.b='all';if(rep!=='shares'&&rep!=='draws')S.per='y'}keep();if(tab===to)draw();else location.hash=to},
   openMonth:async({m})=>{
     let n=0;for(const b of bids()){if(ents(D.months[mkey(b,m)]?.rows).length)continue;const rows=openRows(b,m);
       if(Object.keys(rows).length){await saveMonth(b,m,{rows});n++}}
@@ -542,14 +543,26 @@ addEventListener('scroll',()=>rmClose(),{passive:true});addEventListener('resize
 const qHit=q=>{const W=digits(q).trim().split(/\s+/).filter(Boolean);return c=>{const t=c.map(x=>typeof x==='number'?'':/^\d{4}-\d\d-\d\d$/.test(x)?dn(x):digits(x)).join(' | '),H=` ${norm(t)} `,U=` ${t.replace(/[^\d\/]+/g,' ')} `,X=c.filter(x=>typeof x==='number');
   return W.every(w=>/^[\d.,]+$/.test(w)?X.some(n=>Math.abs(n)===+w.replace(/,/g,''))||H.includes(` ${w} `):/^\d[\d\/-]*$/.test(w)?U.includes(` ${w.replace(/-/g,'/')} `):H.includes(norm(w)))}};
 const reFoot=(ft,all,rows)=>ft&&rows.length?ft.map((v,i)=>typeof v!=='number'?v:Math.abs(r3(all.reduce((s,x)=>s+(+x[i]||0),0))-v)<.001?r3(rows.reduce((s,x)=>s+(+x[i]||0),0)):''):null;
-function repV(){const r=REP[S.rep]();if(!S.rq||!r.rows.length)return r;const hit=qHit(S.rq),none='لا توجد نتائج لهذا البحث في التقرير.';
-  if(r.ks){const L=posts(finB(),period()),subs={},I=r.rows.map((x,i)=>i).filter(i=>{const k=r.ks[i];if(hit(r.rows[i])){if(r.subs[k])subs[k]=r.subs[k];return true}const a=acRows(k,L,acLast),R=a.rows.filter(x=>x[x.length-2]!==''||x[x.length-3]!=='').filter(hit);if(!R.length)return false;subs[k]={...a,note:`${R.length} حركة مطابقة للبحث.`,rows:R,foot:a.foot&&reFoot(a.foot.map((v,j)=>j===a.foot.length-1?'':v),a.rows,R)};return true});
-    const rows=I.map(i=>r.rows[i]);return{...r,none,rows,ks:I.map(i=>r.ks[i]),subs,foot:rows.length>1?reFoot(r.foot,r.rows,rows):null}}
-  const K=r.kinds||{};if(!Object.keys(K).length){const rows=r.rows.filter(hit);return{...r,none,rows,foot:reFoot(r.foot,r.rows,rows),after:[]}}
-  // قوائم بأقسام: يظهر القسم كاملاً إن طابق عنوانه، وإلا أسطره المطابقة تحت العنوان
-  const rows=[],kinds={};let sec=null,all=false,put=false;const add=(x,k)=>{if(k)kinds[rows.length]=k;rows.push(x)};
-  r.rows.forEach((x,i)=>{const k=K[i];if(k==='sec'){sec=x;all=hit([x[0]]);put=false;if(all){add(x,k);put=true}}else if(all&&k!=='net')add(x,k);else if(hit(x)){if(sec&&!put&&!k){add(sec,'sec');put=true}add(x,k)}});
-  if(S.rep==='draws'&&rows.length){kinds[rows.length]='net';rows.push(['المجموع','','',r3(rows.reduce((s,x,i)=>s+(kinds[i]?0:+x[3]||0),0))])}
+// خانات البحث: rq الحساب (أو الاسم)، rs البيان، rn المبلغ
+const RQL={shares:'العمارة',compare:'العمارة',draws:'الاسم',owner:'الوحدة أو المستأجر',arrears:'الاسم أو الوحدة',trust:'الاسم أو الوحدة',result:'الشهر'},RQS=()=>S.rep==='ledger'||S.rep==='draws';
+function rqBar(){const l=RQL[S.rep]||'الحساب',r=REP[S.rep](),K=r.kinds||{},L=S.rep==='draws'?drawG(drawsIn(finB())).map(x=>x[0]):['owner','arrears','trust'].includes(S.rep)?[]:r.rows.filter((_,i)=>!K[i]).map(x=>x[0]);
+  return`<label class="zq">${l}<input id="frq" data-s="rq" type="search" list="rql" value="${h(S.rq)}" placeholder="اكتب ${l}${L.length?' أو اختر من القائمة':''}"><datalist id="rql">${[...new Set(L)].map(x=>`<option value="${h(x)}">`).join('')}</datalist></label>${RQS()?`<label class="zs">البيان<input id="frs" data-s="rs" type="search" value="${h(S.rs)}" placeholder="اسم، وحدة 2/3، تاريخ"></label>`:''}<label>المبلغ<input id="frn" data-s="rn" type="search" inputmode="decimal" class="zn" value="${h(S.rn)}"></label>`}
+function repV(){const r=REP[S.rep]();if(!S.rq&&!S.rs&&!S.rn||!r.rows.length)return r;const none='لا توجد نتائج لهذا البحث في التقرير.',tx=c=>c.filter(x=>typeof x!=='number'),
+    A=S.rq?qHit(S.rq):()=>true,B=S.rs&&RQS()?qHit(S.rs):()=>true,n0=S.rn?Math.abs(np(S.rn)):null,num=c=>n0===null||c.some(x=>typeof x==='number'&&r3(Math.abs(x))===n0),mv=!!(S.rs&&RQS()||S.rn);
+  // كشف حساب: الاسم يختار الحسابات، والبيان والمبلغ يفلتران حركاتها
+  if(r.ks){const L=posts(finB(),period()),subs={},T=x=>x.length;let I=r.rows.map((x,i)=>i).filter(i=>A([r.rows[i][0]]));
+    I=I.filter(i=>{const k=r.ks[i];if(!mv){if(r.subs[k]||I.length===1)subs[k]=r.subs[k]||acRows(k,L,acLast);return true}
+      const a=acRows(k,L,acLast),R=a.rows.filter(x=>(x[T(x)-3]!==''||x[T(x)-2]!=='')&&B(tx(x.slice(0,-3)))&&num(x.slice(-3,-1)));if(!R.length)return false;
+      subs[k]={...a,note:`${R.length} حركة مطابقة.`,rows:R,foot:a.foot&&reFoot(a.foot.map((v,j)=>j===a.foot.length-1?'':v),a.rows,R)};return true});
+    const rows=I.map(i=>{const x=r.rows[i],a=subs[r.ks[i]];if(!mv)return x;const q=j=>r3(a.rows.reduce((s,y)=>s+(+y[y.length-j]||0),0)),d=q(3),c=q(2);return[x[0],x[1],'',d,c,r3(acSide(r.ks[i])*(d-c))]});
+    return{...r,none,note:mv?'المدين والدائن هنا للحركات المطابقة للبحث فقط.':r.note,rows,ks:I.map(i=>r.ks[i]),subs,foot:rows.length>1?['الإجمالي','','',r3(rows.reduce((s,x)=>s+(+x[3]||0),0)),r3(rows.reduce((s,x)=>s+(+x[4]||0),0)),'']:null}}
+  const K=r.kinds||{},all=['owner','arrears','trust'].includes(S.rep);
+  if(S.rep==='draws'){const rows=[],kinds={};let t=0,on=false,sec=null;r.rows.forEach((x,i)=>{const k=K[i];if(k==='sec'){on=A([x[0]]);sec=x}else if(!k&&on&&B(tx(x))&&num(x)){if(sec){kinds[rows.length]='sec';rows.push(sec);sec=null}rows.push(x);t=r3(t+x[3])}});
+    if(rows.length){kinds[rows.length]='net';rows.push(['المجموع','','',t])}return{...r,none,rows,kinds,after:[]}}
+  if(!Object.keys(K).length){const rows=r.rows.filter(x=>A(all?tx(x):[x[0]])&&num(x));return{...r,none,rows,foot:reFoot(r.foot,r.rows,rows),after:[]}}
+  // قوائم بأقسام: كتابة اسم القسم تعرضه كاملاً، وإلا تظهر الأسطر المطابقة تحت عنوانها
+  const rows=[],kinds={};let sec=null,whole=false,put=false;const add=(x,k)=>{if(k)kinds[rows.length]=k;rows.push(x)};
+  r.rows.forEach((x,i)=>{const k=K[i];if(k==='sec'){sec=x;whole=!!S.rq&&!S.rn&&A([x[0]]);put=whole;if(whole)add(x,k)}else if(whole&&k!=='net')add(x,k);else if(A([x[0]])&&num(x)){if(sec&&!put&&!k){add(sec,'sec');put=true}add(x,k)}});
   return{...r,none,rows,kinds,after:[]}}
 
 // ---------- الصفحات ----------
@@ -622,9 +635,9 @@ find:{bar:()=>{const o=(id,k,l,L)=>`<label>${l}<select id="${id}" data-s="${k}">
   ${R.length>n?`<p>معروض أحدث ${n} من ${R.length}. الإجماليات والتنزيل يشملان كل النتائج. ${btn('عرض الكل','set',{k:'zall',v:1})}</p>`:''}`}},
 
 reports:{bar:()=>{const R=S.rep,fin=FIN.includes(R);
-  return`<label>التقرير<button type="button" class="rbtn" data-rm aria-haspopup="menu" aria-expanded="false">${h(RN(R))}</button></label><label class="zq">بحث في التقرير<input id="frq" data-s="rq" type="search" value="${h(S.rq)}" placeholder="اسم، حساب، وحدة، بيان، مبلغ"></label>`
+  return`<label>التقرير<button type="button" class="rbtn" data-rm aria-haspopup="menu" aria-expanded="false">${h(RN(R))}</button></label>${rqBar()}`
   +(fin||['result','costs','arrears','draws','trust'].includes(R)?selB(1,R!=='arrears'):'')+(R==='owner'?`<label>المالك<input id="fo" data-s="own" list="owners" value="${h(S.own)}" placeholder="اكتب أو اختر"><datalist id="owners">${[...new Set(bids().flatMap(b=>units(b).map(x=>x[1].o)).filter(Boolean))].sort().map(x=>`<option value="${h(x)}">`).join('')}</datalist></label>`:'')
-  +(fin||R==='compare'||R==='shares'||R==='draws'?per(MY):['arrears','trust'].includes(R)?'':per(YY))+(R==='ledger'?dd('ac','الحسابات',S.ac.length?S.ac.length+' مختارة':'الكل'):R==='costs'?dd('ec','المصروفات',ecs().length?ecs().length+' مختارة':'الكل'):'')+'<span class="sp"></span>'+(R==='owner'?btn('نسخ الكشف','copyOwner',{},''):'')+(self.FIREBASE_CONFIG?btn('طباعة','print',{},''):'')},
+  +(fin||R==='compare'||R==='shares'||R==='draws'?per(MY):['arrears','trust'].includes(R)?'':per(YY))+(R==='ledger'?dd('ac','الحسابات',S.ac.length?S.ac.length+' مختارة':'الكل'):R==='costs'?dd('ec','المصروفات',ecs().length?ecs().length+' مختارة':'الكل'):'')+btn('مسح البحث','rqClr',{},'')+'<span class="sp"></span>'+(R==='owner'?btn('نسخ الكشف','copyOwner',{},''):'')+(self.FIREBASE_CONFIG?btn('طباعة','print',{},''):'')},
   draw(){const r=repV(),c=x=>typeof x==='number'?(x?`<span class="${x<0?'hot':''}">${kd(x)}</span>`:'<span class="mut">-</span>'):/^\d{4}-\d\d-\d\d$/.test(x)?dt(x):h(x),K=r.kinds||{};
     return(ddOn&&ddOn===(S.rep==='ledger'?'ac':S.rep==='costs'?'ec':'-')?`<div class="ddp">${S.rep==='ledger'?acBar(acLast):ecBar()}</div>`:'')+`<div class="ph"><b>${h(title())}</b><span>${dt(today())}</span></div><h2>${h(r.title)}</h2>${r.note?`<p class="mut">${h(r.note)}</p>`:''}${r.rows.length?tbl(r.head,r.rows.map((x,i)=>(r.ks?(k=>{const o=r.subs[k],w=x.map(c);w[0]=`<button type="button" class="lnk ax" aria-expanded="${!!o}" ${at('acx',{k})}>${w[0]}</button>`;return{go:at('acx',{k}),c:w,sub:o&&(o.rows.length?`<p class="mut sm">${h(o.note)}</p>`+tbl(o.head,o.rows.map(y=>y.map(c)),o.foot?.map(c),'fin'):'<p class="mut">لا توجد حركات في هذه الفترة.</p>')}})(r.ks[i]):{go:K[i]?`data-k="${K[i]}"`:'data-k=""',cls:K[i]||'',c:x.map(c)})),r.foot?.map(c),r.kinds?'fin':'stack'):`<p class="empty">${h(r.none||'لا توجد بيانات.')}</p>`}${(r.after||[]).map(x=>`<p class="mut sm">${h(x)}</p>`).join('')}<div class="ph">${h(cfg().foot||'')}</div>`}},
 
@@ -915,8 +928,8 @@ function draw(){if(!REP[S.rep])S.rep='income';if(!can(tab))tab=TABS.find(t=>can(
 function route(){const k=location.hash.slice(1);tab=V[k]?k:'home';if(!can(tab))tab=TABS.find(t=>can(t[0]))?.[0]||'none';draw();$('#nav [aria-current]')?.scrollIntoView({block:'nearest',inline:'center'});scrollTo(0,0)}
 addEventListener('hashchange',route);
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const{a,...o}=t.dataset;if(!may(a,o))return toast('ليس لديك صلاحية لهذا الإجراء');if(['collect','due','tx','draw','icat','rcat','dname','move','moveEd','payEd','instEd','contract','payInst','bld','unit','paste','general','openings','cat'].includes(a)&&!o.ren)cur={a,o};A[a]?.(o)});
-let qt;bar.addEventListener('input',e=>{const k=e.target.dataset.s;if(!['q','zq','rq'].includes(k))return;S[k]=e.target.value.trim();S.zall=0;clearTimeout(qt);qt=setTimeout(body,180)});
-bar.addEventListener('change',e=>{const k=e.target.dataset.s,v=e.target.value;if(!k||['q','zq','rq'].includes(k))return;if(['z1','z2','n1','n2'].includes(k)){S[k]=v;S.zall=0;body();return}if(k[0]==='z')S.zall=0;if(k==='from'||k==='to'){if(!(v>='2000-01-01'&&v<='2099-12-31'))return;S.from=rget(tok()).a;S.to=rget(tok()).z;S[k]=v;keep();body();snap();return}if(k==='mm')S.m=S.y+'-'+v;else if(k==='y'){S.y=+v;S.m=v+S.m.slice(4)}else S[k]=v;keep();draw()});
+let qt;bar.addEventListener('input',e=>{const k=e.target.dataset.s;if(!['q','zq','rq','rs','rn'].includes(k))return;S[k]=e.target.value.trim();S.zall=0;clearTimeout(qt);qt=setTimeout(body,180)});
+bar.addEventListener('change',e=>{const k=e.target.dataset.s,v=e.target.value;if(!k||['q','zq','rq','rs','rn'].includes(k))return;if(['z1','z2','n1','n2'].includes(k)){S[k]=v;S.zall=0;body();return}if(k[0]==='z')S.zall=0;if(k==='from'||k==='to'){if(!(v>='2000-01-01'&&v<='2099-12-31'))return;S.from=rget(tok()).a;S.to=rget(tok()).z;S[k]=v;keep();body();snap();return}if(k==='mm')S.m=S.y+'-'+v;else if(k==='y'){S.y=+v;S.m=v+S.m.slice(4)}else S[k]=v;keep();draw()});
 const tip=e=>{const t=e.target.closest?.('[data-tip]'),el=$('#tip');if(t&&el)el.textContent=t.dataset.tip};view.addEventListener('pointerover',tip);view.addEventListener('focusin',tip);
 
 // ---------- الاتصال ----------
