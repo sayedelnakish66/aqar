@@ -1,10 +1,10 @@
 // ملف PDF مباشر من نفس مصنف الإكسل: كل ورقة تُرسم بدرجات الرمادي على A4 فتطبع واضحة على طابعة أبيض وأسود.
 // المتصفح هو من يرسم الحروف العربية على canvas، ثم تُحفظ الصفحة صورة رمادية بدون فقد داخل ملف PDF.
 const PDFX=(()=>{
-const DPI=200,K=DPI/72,M=24,FOOT=20,FF='"IBM Plex Sans Arabic",Tahoma,Arial,sans-serif',LH=1.38;
+const DPI=200,K=DPI/72,M=24,FOOT=20,FF='Arial,"Segoe UI",Tahoma,"Noto Sans Arabic",sans-serif',LH=1.36;
 const lum=a=>{const n=parseInt((a||'FFFFFFFF').slice(-6),16);return Math.round(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))};
 const cv=document.createElement('canvas'),g=cv.getContext('2d',{willReadFrequently:true});
-const font=(s,b)=>{g.font=`${b?600:400} ${s}px ${FF}`};
+const font=(s,b)=>{g.font=`${b?700:400} ${s}px ${FF}`};
 function text(v){if(v&&typeof v==='object'&&!(v instanceof Date))v=v.text??v.result??(v.formula?0:'');
   if(v instanceof Date)return[`${v.getUTCDate()}/${v.getUTCMonth()+1}/${v.getUTCFullYear()}`,1];
   if(typeof v==='number')return[(Math.round(v*1000)/1000).toLocaleString('en-US',{maximumFractionDigits:3}),1];return[String(v??''),0]}
@@ -59,7 +59,6 @@ async function pack(){const w=cv.width,h=cv.height,d=g.getImageData(0,0,w,h).dat
   if(self.CompressionStream){const a=new Uint8Array(w*h);for(let i=0;i<a.length;i++)a[i]=d[i*4];return{w,h,cs:'DeviceGray',f:'FlateDecode',b:new Uint8Array(await new Response(new Blob([a]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer())}}
   const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',.9));return{w,h,cs:'DeviceRGB',f:'DCTDecode',b:new Uint8Array(await b.arrayBuffer())}}
 async function make(wb,x){
-  await Promise.all([400,600].map(w=>document.fonts?.load(`${w} 20px "IBM Plex Sans Arabic"`,'أبجد 123').catch(()=>{})));
   const P=paginate(wb.worksheets.map(s=>layout(s)).filter(Boolean)),te=new TextEncoder(),out=[],off=[];let pos=0;const w=b=>{if(typeof b==='string')b=te.encode(b);out.push(b);pos+=b.length},obj=(n,...b)=>{off[n]=pos;w(n+' 0 obj\n');b.forEach(w);w('\nendobj\n')};
   w('%PDF-1.4\n%\u00e2\u00e3\n');obj(1,'<</Type/Catalog/Pages 2 0 R/ViewerPreferences<</Direction/R2L>>>>');obj(2,`<</Type/Pages/Count ${P.length}/Kids[${P.map((_,i)=>`${3+i*3} 0 R`).join(' ')}]>>`);
   for(const [i,p] of P.entries()){paint(p,i,P.length,x);const m=await pack(),n=3+i*3,W=p.land?842:595,H=p.land?595:842,c=`q ${W} 0 0 ${H} 0 0 cm /I Do Q`;

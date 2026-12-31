@@ -66,7 +66,8 @@ V.rent.draw=()=>{
 let hid={};try{hid=JSON.parse(localStorage.aqarCols||'{}')}catch{}
 const keepH=()=>{try{localStorage.aqarCols=JSON.stringify(hid)}catch{}};
 const heads=t=>[...t.tHead.rows[0].cells].map(c=>c.textContent.trim());
-function cols(t){const off=new Set(hid[t._ck]||[]),H=heads(t);for(const r of t.rows)if(r.cells.length===H.length)H.forEach((n,i)=>{r.cells[i].hidden=!!n&&off.has(n)});fit(t)}
+// عمود لا توجد فيه أي قيمة لا يظهر
+function cols(t){const off=new Set(hid[t._ck]||[]),H=heads(t),R=[...t.tBodies[0].rows].filter(r=>r.cells.length===H.length),emp=H.map((n,i)=>!!n&&R.length>0&&R.every(r=>!r.cells[i].textContent.trim()&&!r.cells[i].querySelector('button,input')));for(const r of t.rows)if(r.cells.length===H.length)H.forEach((n,i)=>{r.cells[i].hidden=!!n&&(off.has(n)||emp[i])});fit(t)}
 const fit=t=>{const w=t.parentElement;w.classList.remove('fit');if(t.scrollWidth<=w.clientWidth+1)w.classList.add('fit')};
 const big=()=>[...view.querySelectorAll('.scroll>table')].filter(t=>!t.closest('.sub')&&t.tHead);
 function tables(){for(const t of big()){const H=heads(t);t._ck=x.tab+(x.tab==='reports'?S.rep:'')+'|'+H.join('|');fit(t);if(H.filter(Boolean).length<6||t.classList.contains('fin'))continue;

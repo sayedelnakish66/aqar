@@ -1,11 +1,12 @@
 :root{color-scheme:light dark;
---bg:light-dark(#fbfbf2,#0d1c24);--sea:light-dark(#bfe3ee,#14323f);--ink:light-dark(#13242e,#e8f1f2);--mut:light-dark(#4d626d,#9db4be);
---line:light-dark(#cfd8d4,#2b434f);--panel:light-dark(#ffffff,#132730);--rev:light-dark(#0f7fa3,#2f9cc0);--exp:light-dark(#b8601f,#c9722f);
---hot:light-dark(#c00f69,#ff6fb0);--hotbg:light-dark(#d6127e,#c2136f);--done:light-dark(#0f7fa3,#2f9cc0);--head:Alexandria,Tahoma,sans-serif}
+--bg:light-dark(#fbfbf2,#0d1c24);--sea:light-dark(#cfe3f3,#14323f);--ink:light-dark(#13242e,#e8f1f2);--mut:light-dark(#4d626d,#9db4be);
+--line:light-dark(#cfd8d4,#2b434f);--panel:light-dark(#ffffff,#132730);--rev:light-dark(#2e75b6,#4d9bd6);--exp:light-dark(#b8601f,#c9722f);
+--hot:light-dark(#c00f69,#ff6fb0);--hotbg:light-dark(#d6127e,#c2136f);--done:light-dark(#2e75b6,#3a82bd);--head:Arial,"Segoe UI",Tahoma,"Noto Sans Arabic",sans-serif;
+--th:light-dark(#9dc3e6,#24506f);--band:light-dark(#eef5fb,#172f3b);--grid:light-dark(#b4c9db,#2f4a58);--tot:light-dark(#2e75b6,#2a659a);--net:light-dark(#1f5c99,#1f5c99);--grp:light-dark(#dde3e8,#29414d);--hd:light-dark(#1f5c99,#a9d0f0)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Arabic",Tahoma,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--head);overflow-x:clip}
 .wrap{max-width:1280px;margin:auto;padding-inline:max(16px,2.5vw)}
 .scroll{overflow-x:auto}
 .top{background:var(--sea);padding-top:14px}
@@ -166,3 +167,25 @@ td small.wh{font-size:13px}.lgt{overflow-wrap:anywhere}.rcb{background:var(--pan
 
 .bdt td{padding:5px 4px}.bdt .fin td:first-child,.bdt table.fin td:first-child{min-width:130px}.bdt input,.bdt select{min-height:36px;padding:4px 7px;font-size:15px}.bdt .bc{width:66px;padding-inline:5px;border-color:transparent;background:transparent;text-align:right}.bdt .bc:hover,.bdt .bc:focus{border-color:var(--line);background:var(--panel)}.bdt .bc.on{background:var(--sea);font-weight:600}.bdt .bp{width:56px}.bdt .bq{width:150px}.bdt .bp{width:50px}.bdt td:first-child,.bdt th:first-child{position:sticky;inset-inline-start:0;background:var(--bg);z-index:1}.bdt tr.net td:first-child{background:var(--sea)}.bdt .jx{min-height:36px;width:32px}
 @media print{.bdt .jx{display:none}.bdt input,.bdt select{border:0}}
+
+/* ---------- الجداول بشكل الكشوف: رأس أزرق فاتح، حدود كاملة، صفوف متبادلة، وإجمالي أزرق ---------- */
+h2,h3,.fh>b{letter-spacing:0}h2{color:var(--hd)}
+.scroll>table{border-collapse:separate;border-spacing:0;font-size:15px;line-height:1.45}
+@media(min-width:701px),print{.scroll>table,.scroll>table.stack{border:1px solid var(--grid);border-radius:8px;overflow:clip;background:var(--panel)}
+.scroll>table>thead>tr>th{background:var(--th);color:var(--ink);font-weight:700;font-size:14px;text-align:center;vertical-align:middle;padding:9px 8px;border:0;border-bottom:1px solid var(--grid);border-inline-start:1px solid var(--grid)}
+.scroll>table>tbody>tr>td,.scroll>table>tfoot>tr>td{padding:7px 10px;border:0;border-bottom:1px solid var(--grid);border-inline-start:1px solid var(--grid);vertical-align:middle}
+.scroll>table>*>tr>:first-child{border-inline-start:0}.scroll>table>:last-child>tr:last-child>td{border-bottom:0}
+.scroll>table td.n{text-align:center}.scroll>table .act{text-align:center}
+.scroll>table td[data-l="البيان"],.scroll>table td[data-l="المستأجر والمالك"],.scroll>table td[data-l="الاسم"],.scroll>table td[data-l="المالك"],.scroll>table td[data-l="المستأجر"]{min-width:165px}
+.so{color:inherit;justify-content:center}.so:hover{color:var(--hd)}.so:not([data-d="0"]){color:var(--hd);font-weight:700}}
+@media(max-width:700px){.scroll>table.fin{border:1px solid var(--grid);background:var(--panel)}.scroll>table.fin th{background:var(--th);color:var(--ink);font-weight:700;padding:8px 6px}.scroll>table.fin td{border-bottom:1px solid var(--grid)}.stack tbody tr{border:1px solid var(--grid);border-radius:10px;padding:10px 12px;margin-bottom:10px;background:var(--panel)}.stack tfoot tr{border:0;border-radius:10px;padding:10px 12px;background:var(--tot);color:#fff}.stack tfoot td::before{color:inherit}}
+.scroll>table>tbody>tr{background:var(--panel)}.scroll>table>tbody>tr:nth-child(even):not(.sub){background:var(--band)}.scroll>table>tbody>tr.go:hover,.scroll>table>tbody>tr:hover:not(.sec,.tot,.net,.sub){background:var(--sea)}
+.scroll>table>tbody>tr.sec,.scroll>table>tbody>tr.sec:nth-child(even){background:var(--grp)}.scroll>table.fin .sec td{font:700 15px/1.4 var(--head);padding-top:8px;border-bottom:1px solid var(--grid)}
+.scroll>table>tfoot>tr,.scroll>table>tbody>tr.tot,.scroll>table>tbody>tr.tot:nth-child(even){background:var(--tot);color:#fff}.scroll>table>tbody>tr.net,.scroll>table>tbody>tr.net:nth-child(even){background:var(--net);color:#fff}
+.scroll>table.fin .net td{background:none;font-size:16px;font-weight:700}.scroll>table tfoot td,.scroll>table .tot td{font-weight:700}
+tfoot .hot,tfoot .mut,tr.tot .hot,tr.tot .mut,tr.net .hot,tr.net .mut{color:inherit}
+.fin td:first-child{min-width:170px}
+.bdt td{padding:4px 5px!important}.bdt table.fin>tbody>tr>td:first-child{background:inherit}.bdt table.fin>thead>tr>th:first-child{z-index:3}.bdt .bc{text-align:center}.bdt .bc.vr{border-color:var(--grid);background:var(--panel)}.bdt .bc.on{background:var(--sea)}.bdt td.n{text-align:center;white-space:nowrap}
+@media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}.scroll>table>tfoot>tr,.scroll>table>tbody>tr.tot,.scroll>table>tbody>tr.net{background:#d9d9d9!important;color:#000!important}}
+.two.wide{grid-template-columns:minmax(0,1fr)}@media(min-width:1280px){.two.wide{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}}
+.bdt table.fin td:first-child{min-width:128px}@media(min-width:701px){.scroll>table td[data-l="البند"]{min-width:140px}}
