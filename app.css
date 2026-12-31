@@ -158,3 +158,8 @@ dialog:has(.jtb){width:min(1040px,calc(100vw - 20px))}
 @media(min-width:701px){nav a{padding-inline:8px;font-size:15px}nav{gap:0}}
 #ask{width:min(440px,calc(100vw - 24px));padding:20px;border-top:5px solid var(--hot)}#ask h2{margin:0 0 8px;font-size:20px}#ask p{margin:0 0 16px;overflow-wrap:anywhere}
 #ask .ft{position:static;padding:0}#ask .ft button{flex:1;min-height:46px}#ask .yes{background:var(--hotbg);border-color:var(--hotbg);color:#fff;font-weight:600}
+
+.lgb{border-top:1px solid var(--line);padding-top:8px;font-size:14px}.lgb summary{cursor:pointer;color:var(--mut)}.lgb .al{max-height:220px;overflow:auto}
+td small.wh{font-size:13px}.lgt{overflow-wrap:anywhere}.rcb{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-top:20px}.rcb p{margin:0 0 6px}
+.stp{margin:0;padding-inline-start:22px;display:grid;gap:8px}
+@media print{.wh,.lgb,.rcb{display:none}}

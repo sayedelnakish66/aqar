@@ -100,6 +100,7 @@ else{
     const pw=el('button',{className:'s'+(hasPw(u)?'':' p'),textContent:hasPw(u)?'كلمة السر':'إنشاء كلمة سر',onclick:()=>setPw(()=>{pw.textContent='كلمة السر';pw.className='s'})});bar.append(pw);
     bar.append(el('button',{className:'s',textContent:'خروج',onclick:out}));
     document.querySelector('.acct')?.remove();document.querySelector('.top .wrap').prepend(bar);
+    window.ME={u:mail,n:rec?.name||u.displayName||''};
     give(db);
   });
 }

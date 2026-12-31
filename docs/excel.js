@@ -220,5 +220,5 @@ async function zip(E,x,bs){
   for(const b of bs){const d=await file(E,x,b);if(d)F.push([bname(b).replace(/[\\/:*?"<>|]/g,'-')+'.xlsx',d])}
   return F.length?{zip:pack([['ملخص العمارات.xlsx',s],...F])}:null;
 }
-return{load,file,rent,money,annual,contracts,units:unitsFile,tables,zip};
+return{load,pack,file,rent,money,annual,contracts,units:unitsFile,tables,zip};
 })();
