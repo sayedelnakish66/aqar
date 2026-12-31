@@ -167,7 +167,7 @@ function table(wb,x,name,t){
 const monthsOf=(b,P)=>{const s=new Set();for(const [,,,m] of rowsFor(b,P))s.add(m);for(const [,d] of ents(D.months))if(d.b===b&&ents(d.tx).some(([,t])=>inP(P,d.m,t.d)))s.add(d.m);for(const [,d] of ents(D.dues))if(d.b===b)for(const [u,r] of ents(d.rows))for(const [,p] of ents(r.pays))if(inP(P,p.m,payD(b,{...p,u})))s.add(p.m);for(const j of jes())if(j.b===b&&inP(P,j.m,j.d)&&j.lines.some(l=>'er'.includes(l.k[0])))s.add(j.m);return[...s].sort()};
 const txs=(b,m,P,k)=>ents(D.months[mkey(b,m)]?.tx).map(e=>e[1]).filter(t=>k.includes(t.k)&&inP(P,m,t.d)).sort((a,z)=>(a.d||'9')<(z.d||'9')?-1:1);
 // أسطر قيود اليومية على المصروفات (e) أو الإيرادات (r)
-const jeL=(b,m,P,g)=>jes().filter(j=>j.b===b&&j.m===m&&inP(P,j.m,j.d)).flatMap(j=>j.lines.filter(l=>l.k[0]===g).map(l=>[j.d,r3(g==='e'?l.dr-l.cr:l.cr-l.dr),j.s,'قيد '+j.no]));
+const jeL=(b,m,P,g)=>jes().filter(j=>j.b===b&&j.m===m&&inP(P,j.m,j.d)).flatMap(j=>j.lines.filter(l=>l.k[0]===g).map(l=>[j.d,r3(g==='e'?l.dr-l.cr:l.cr-l.dr),l.s,'قيد '+j.no]));
 const labeler=ms=>{const one=new Set(ms.map(m=>m.slice(0,4))).size<2;return m=>one?MO[+m.slice(5)-1]:mname(m)};
 function books(wb,x,b,ms,label,refs,dref){
   const exp=ledger(wb,'المصروفات',`مصروفات ${bname(b)} - ${x.lab}`,'مصروفات',ms.map(m=>[label(m),[...txs(b,m,x.P,['exp']).map(t=>[t.d,+t.a||0,t.s||x.CAT[t.cat]||'',t.n||'']),...jeL(b,m,x.P,'e')]]));

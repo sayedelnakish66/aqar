@@ -345,20 +345,27 @@ const A={
     v=>{if(!v.n)return'اكتب الاسم';if([...ptn(),...dnames()].some(x=>x.k!==k&&x.n===v.n))return'هذا الاسم موجود';saveCfg({dn:{[k||'d'+nid()]:v.del?null:{n:v.n,p:v.p}}})})},
   rcat:({k})=>{form('تعديل حساب إيراد',`<div class="g">${inp('n','الاسم',REV[k],{t:'text',x:'autofocus'})}</div><p class="mut sm" style="margin:0">مبالغ هذا الحساب تدخل تلقائياً من ${k==='ann'||k==='ac'?'صفحة الصيانة السنوية':'صفحة تحصيل الإيجار'}، لذلك يُعدّل اسمه فقط ولا يُحذف. ويمكنك دمج حساب آخر فيه.</p>`,
     v=>{if(!v.n)return'اكتب الاسم';if(incInfo().some(x=>x.n===v.n)||AUTO.some(x=>x!==k&&REV[x]===v.n))return'هذا الاسم موجود';saveCfg({rev:{[k]:v.n}})})},
-  // قيد يومية يدوي: أي عدد من الأسطر، ولا يُحفظ إلا متوازناً
-  jr:({id})=>{if(self.PERM?.b)return toast('قيود اليومية تحتاج صلاحية كل العمارات');const o=id?D.meta.journal?.e?.[id]:null;if(id&&!o)return;const L=o?ents(o.L).sort((a,b)=>a[0]<b[0]?-1:1).map(e=>e[1]):[],n0=Math.max(4,L.length+1);
-    form(o?`تعديل قيد ${o.no}`:'قيد يومية جديد',`<div class="g">${inp('d','التاريخ',o?.d||today(),{t:'date'})}${sel('b','على دفتر',[...offs(),...bids()].map(b=>[b,bname(b)]),o?.b||'office')}${inp('s','البيان',o?.s,{t:'text',full:1,x:'autofocus'})}</div><div id="jl">${Array.from({length:n0},(_,i)=>jrRow(i,L[i])).join('')}</div><div>${btn('+ سطر','jrAdd',{})}</div><div class="sum"></div><div class="g">${inp('n','ملاحظات',o?.n,{t:'text',full:1})}</div>`,
-    v=>{const N=[];for(let i=0;v['k'+i]!==undefined;i++){const k=v['k'+i],dr=np(v['m'+i]),cr=np(v['c'+i]);if(!k&&!dr&&!cr)continue;if(!k)return`اختر الحساب في السطر ${i+1}`;if(dr<0||cr<0||!dr===!cr)return`السطر ${i+1}: اكتب مبلغاً واحداً، مدين أو دائن`;N.push({k,dr,cr})}
-      if(!v.s)return'اكتب بيان القيد';if(!v.d)return'اكتب التاريخ';if(N.length<2)return'القيد يحتاج سطرين على الأقل';const a=r3(N.reduce((s,x)=>s+x.dr,0)),c=r3(N.reduce((s,x)=>s+x.cr,0));if(a!==c)return`القيد غير متوازن: المدين ${f0(a)} والدائن ${f0(c)}`;
+  // قيد يومية يدوي: أي عدد من الأسطر، ولا يُحفظ إلا متوازناً. البيان العام يسري على كل سطر بيانه فارغ
+  jr:({id})=>{if(self.PERM?.b)return toast('قيود اليومية تحتاج صلاحية كل العمارات');const o=id?D.meta.journal?.e?.[id]:null;if(id&&!o)return;const L=o?ents(o.L).sort((a,b)=>a[0]<b[0]?-1:1).map(e=>e[1]):[],n0=Math.max(3,L.length+1);
+    form(o?`تعديل قيد رقم ${o.no}`:`قيد يومية جديد رقم ${jrNo()}`,`<div class="g jrg">${inp('d','التاريخ',o?.d||today(),{t:'date'})}${sel('b','على دفتر',[...offs(),...bids()].map(b=>[b,bname(b)]),o?.b||'office')}${inp('s','البيان العام',o?.s,{t:'text',x:'autofocus placeholder="يسري على كل سطر بيانه فارغ"'})}</div>
+      <div class="jtb"><div class="jh" aria-hidden="true"><span>م</span><span>الحساب</span><span>البيان</span><span>مدين</span><span>دائن</span><span></span></div><div id="jl">${Array.from({length:n0},(_,i)=>jrRow(i,L[i])).join('')}</div><div class="sum jt"></div></div><div>${btn('+ إضافة سطر','jrAdd',{})}</div><div class="g">${inp('n','ملاحظات',o?.n,{t:'text',full:1})}</div>`,
+    v=>{const N=[];for(let i=0;v['k'+i]!==undefined;i++){const k=v['k'+i],dr=np(v['m'+i]),cr=np(v['c'+i]),s=v['t'+i];if(!k&&!dr&&!cr&&!s)continue;if(!k)return`اختر الحساب في السطر ${i+1}`;if(dr<0||cr<0||!dr===!cr)return`السطر ${i+1}: اكتب مبلغاً واحداً، مدين أو دائن`;if(!s&&!v.s)return`اكتب البيان العام، أو بيان السطر ${i+1}`;N.push({k,dr,cr,s:s===v.s?'':s})}
+      if(!v.d)return'اكتب التاريخ';if(N.length<2)return'القيد يحتاج سطرين على الأقل';const a=r3(N.reduce((s,x)=>s+x.dr,0)),c=r3(N.reduce((s,x)=>s+x.cr,0));if(a!==c)return`القيد غير متوازن: المدين ${f0(a)} والدائن ${f0(c)}`;
       jrSave(id||'j'+nid(),{no:o?.no||jrNo(),d:v.d,b:v.b,s:v.s,n:v.n},N,'تم حفظ القيد')},
-    {extra:o?btn('حذف','jrDel',{id},'x'):'',live:v=>{let a=0,c=0;for(let i=0;v['k'+i]!==undefined;i++){a+=np(v['m'+i]);c+=np(v['c'+i])}const x=r3(a-c);return`المدين <b>${kd(a)}</b>، الدائن <b>${kd(c)}</b>${x?`، <span class="hot">الفرق ${kd(Math.abs(x))}</span>`:a?'، القيد متوازن':''}`}})},
-  jrAdd:()=>{const J=dlg.querySelector('#jl'),i=J.children.length;J.insertAdjacentHTML('beforeend',jrRow(i));J.lastElementChild.querySelector('select').focus()},
+    {extra:o?btn('حذف القيد','jrDel',{id},'x'):'',live:v=>{const [a,c]=jrTot(v),x=r3(a-c);dlg.querySelectorAll('#jl .jn').forEach(e=>e.placeholder=v.s||'بيان السطر');return`<span></span><b>الإجمالي</b><span class="${x?'hot':''}">${x?`الفرق ${kd(Math.abs(x))} ${x>0?'ناقص في الدائن':'ناقص في المدين'}`:a?'القيد متوازن':''}</span><b class="n">${kd(a)}</b><b class="n">${kd(c)}</b><span></span>`}});
+    const J=dlg.querySelector('#jl');
+    J.addEventListener('input',e=>{const q=e.target.name||'',w=e.target.closest('.jl');if(e.target.value&&/^[mc]\d/.test(q))w.querySelector(`[name^=${q[0]==='m'?'c':'m'}]`).value='';if(w===J.lastElementChild&&e.target.value)jrPut();
+      // اختيار الحساب في سطر بلا مبلغ يكمل الفرق تلقائياً
+      if(q[0]==='k'&&e.target.value){const M=w.querySelector('[name^=m]'),C=w.querySelector('[name^=c]');if(!M.value&&!C.value){const [a,c]=jrTot(dlg._val()),x=r3(a-c);if(x)(x>0?C:M).value=Math.abs(x)}}});
+    J.addEventListener('click',e=>{const x=e.target.closest('.jx');if(!x)return;x.closest('.jl').remove();while(J.children.length<2)jrPut();[...J.children].forEach((w,i)=>{w.querySelector('.ji').textContent=i+1;w.querySelectorAll('[name]').forEach(f=>f.name=f.name[0]+i)});dlg._live()});
+    J.addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target.name)return;e.preventDefault();const F=[...J.querySelectorAll('[name]')];(F[F.indexOf(e.target)+1]||dlg.querySelector('#d_n')).focus()})},
+  jrAdd:()=>{jrPut();dlg.querySelector('#jl').lastElementChild.querySelector('select').focus()},
   jrDel:({id})=>{const o=D.meta.journal.e[id];save('meta/journal',{e:{[id]:null}}).then(()=>toast('حُذف القيد',()=>save('meta/journal',{e:{[id]:o}}))).catch(()=>{});dlg.close()},
   // إقفال السنة: توزيع الصافي على الشركاء، ثم إقفال المسحوبات المحددة في حساباتهم. إعادة الإقفال تستبدل قيود نفس السنة
   yclose:()=>{if(self.PERM?.b)return toast('الإقفال يحتاج صلاحية كل العمارات');if(!ptn().length)return toast('أضف الشركاء ونسبهم من الإعدادات أولاً');const Y=[...new Set(allMonths().map(m=>m.slice(0,4)))],y0=Y.includes(String(S.y))?String(S.y):Y.at(-1);
     form('إقفال السنة',`<div class="g">${sel('y','السنة',Y.map(y=>[y,y]),y0)}</div><div class="sum"></div>`,
     v=>{const Q=ycCalc(v.y);if(!Q.E.length)return'لا يوجد ما يُقفل في هذه السنة';const cur=D.meta.journal?.e||{},p={},old={};for(const [id] of ents(cur))if(id.startsWith('cl'+v.y)){p[id]=null;old[id]=cur[id]}
-      let no=jrNo();for(const e of Q.E){const L=Object.fromEntries(e.L.map((l,i)=>['l'+p2(i),l]));for(const i in old[e.id]?.L||{})if(!L[i])L[i]=null;p[e.id]={no:old[e.id]?.no||no++,d:v.y+'-12-31',b:e.b,s:e.s,n:'قيد إقفال',L}}
+      let no=jrNo();for(const e of Q.E){const L=Object.fromEntries(e.L.map((l,i)=>['l'+p2(i),{...l,s:''}]));for(const i in old[e.id]?.L||{})if(!L[i])L[i]=null;p[e.id]={no:old[e.id]?.no||no++,d:v.y+'-12-31',b:e.b,s:e.s,n:'قيد إقفال',L}}
       save('meta/journal',{e:p},{}).then(()=>toast(`تم إقفال ${v.y}`,()=>{const q={};for(const i in p)q[i]=null;save('meta/journal',{e:q}).then(()=>Object.keys(old).length&&save('meta/journal',{e:old})).catch(()=>{})})).catch(()=>{})},
     {ok:'اعتماد الإقفال',extra:Y.some(y=>ycIds(y).length)?btn('إلغاء إقفال السنة','yopen',{},'x'):'',live:v=>{const Q=ycCalc(v.y);return`${ycIds(v.y).length?`<p class="hot" style="margin:0 0 8px">سنة ${v.y} مقفلة من قبل. الاعتماد يستبدل قيودها بهذه.</p>`:''}${v.y+'-12-31'>today()?`<p class="hot" style="margin:0 0 8px">السنة لم تنتهِ بعد.</p>`:''}
       ${Q.E.map(e=>`<b>${h(e.s)}</b>${tbl(['الحساب',['مدين','n'],['دائن','n']],e.L.map(l=>[h(acName(l.k)),l.dr?kd(l.dr):'',l.cr?kd(l.cr):'']),null,'')}`).join('')||'لا يوجد ما يُقفل في هذه السنة.'}
@@ -531,7 +538,7 @@ function zAll(){const o=[],T=today(),mi=m=>+m.slice(0,4)*12+ +m.slice(5,7);
       o.push({m,b,no:'',d:t.d||'',y,a,g:t.k==='exp'||t.k==='out'?-1:1,s:t.s||(y==='mv'?'':k==='x:draw'?drawN(t):acName(k)),ns:!t.s,n:t.n||'',acc:y==='mv'?'':acName(k),k:{[k]:a},e:[t.ref?'moveEd':w?'draw':'tx',{b,m,id:i}]})}}
   if(can('annual'))for(const [,d] of ents(D.dues))for(const [u,r] of ents(d.rows))for(const [id,p] of ents(r.pays)){const k=p.k==='ac'?'r:ac':'r:ann',x=D.buildings[d.b]?.units?.[u];
     o.push({m:p.m,b:d.b,no:uno(d.b,u),d:payD(d.b,{...p,u})||'',y:'ann',a:+p.a||0,g:p.via==='rent'?0:1,s:`${p.k==='ac'?'صيانة تكييف':'صيانة سنوية'} ${d.y}${x?.o?' · '+x.o:''}`,w:p.via==='rent'?'خصم من الإيجار':'',n:r.n||'',acc:acName(k),k:{[k]:+p.a||0},e:['payEd',{b:d.b,u,y:d.y,id}]})}
-  if(can('reports')&&!self.PERM?.b)for(const j of jes())o.push({m:j.m,d:j.d,b:j.b,no:'',y:'jr',a:r3(j.lines.reduce((s,l)=>s+l.dr,0)),g:0,s:`قيد ${j.no} · ${j.s}`,n:j.n||'',acc:[...new Set(j.lines.map(l=>acName(l.k)))].join('، '),k:Object.fromEntries(j.lines.map(l=>[l.k,Math.abs(l.dr-l.cr)])),e:['jr',{id:j.id}]});
+  if(can('reports')&&!self.PERM?.b)for(const j of jes())o.push({m:j.m,d:j.d,b:j.b,no:'',y:'jr',a:r3(j.lines.reduce((s,l)=>s+l.dr,0)),g:0,s:`قيد ${j.no} · ${j.s}`,n:[j.n,...new Set(j.lines.map(l=>l.s).filter(s=>s!==j.s))].filter(Boolean).join('، '),acc:[...new Set(j.lines.map(l=>acName(l.k)))].join('، '),k:Object.fromEntries(j.lines.map(l=>[l.k,Math.abs(l.dr-l.cr)])),e:['jr',{id:j.id}]});
   for(const x of o)x.far=x.d&&(Math.abs(mi(x.d)-mi(x.m))>3||x.d>addDays(31));
   return o}
 const zKey=x=>[x.y,x.b,x.no,x.d||x.m,x.a,Object.keys(x.k).join(),norm(x.s),norm(x.n)].join('|');
@@ -579,7 +586,7 @@ function repV(){const r=REP[S.rep]();if(!S.rq&&!S.rs&&!S.rn||!r.rows.length)retu
     return{...r,none,note:mv?'المدين والدائن هنا للحركات المطابقة للبحث فقط. اضغط على السهم بجانب الحساب لعرضها.':r.note,rows,ks:I.map(i=>r.ks[i]),subs,foot:rows.length>1?['الإجمالي','','',r3(rows.reduce((s,x)=>s+(+x[3]||0),0)),r3(rows.reduce((s,x)=>s+(+x[4]||0),0)),'']:null}}
   const K=r.kinds||{},all=['owner','arrears','trust'].includes(S.rep);
   if(S.rep==='jr'||S.rep==='pcur'){const G=[],rows=[],kinds={};let td=0;r.rows.forEach((x,i)=>{if(K[i]==='sec')G.push([x,[]]);else if(K[i]!=='net')G.at(-1)?.[1].push([x,K[i]])});
-    for(const [s,L] of G){let l=L;if(S.rep==='jr'){const t=tx(L.flatMap(q=>q[0]));if(!(L.some(q=>A([q[0][0]]))&&B([...tx(s),...t])&&(n0===null||L.some(q=>num(q[0])))))continue}else{if(!A([s[0]]))continue;if(mv)l=L.filter(q=>!q[1]&&B(tx(q[0]))&&num(q[0].slice(2,4)));if(!l.length)continue}
+    for(const [s,L] of G){let l=L;if(S.rep==='jr'){const t=tx(L.filter(q=>!q[1]).flatMap(q=>q[0]));if(!(L.some(q=>!q[1]&&A([q[0][0]]))&&B([...tx(s),...t])&&(n0===null||L.some(q=>num(q[0])))))continue}else{if(!A([s[0]]))continue;if(mv)l=L.filter(q=>!q[1]&&B(tx(q[0]))&&num(q[0].slice(2,4)));if(!l.length)continue}
       kinds[rows.length]='sec';rows.push(s);for(const [x,k] of l){if(k)kinds[rows.length]=k;else if(S.rep==='jr')td=r3(td+(+x[3]||0));rows.push(x)}}
     if(S.rep==='jr'&&rows.length){kinds[rows.length]='net';rows.push(['إجمالي القيود','','',td,td])}return{...r,none,rows,kinds,after:[]}}
   if(S.rep==='draws'){const rows=[],kinds={};let t=0,on=false,sec=null;r.rows.forEach((x,i)=>{const k=K[i];if(k==='sec'){on=A([x[0]]);sec=x}else if(!k&&on&&B(tx(x))&&num(x)){if(sec){kinds[rows.length]='sec';rows.push(sec);sec=null}rows.push(x);t=r3(t+x[3])}});
@@ -699,10 +706,12 @@ const drawSum=()=>{if(!ptn().length||self.PERM?.b)return[];const B=[...bids(),..
 // ---------- قيود اليومية ----------
 const jrAcc=k=>{const G=[['الشركاء',ptn().map(x=>['p:'+x.k,'جاري الشريك '+x.n])],['الخزينة وحقوق المكتب',['x:cash','x:draw','x:re','x:eq'].map(q=>[q,acName(q)])],['المصروفات',catInfo().map(c=>['e:'+c.k,c.n])],['الإيرادات',[...AUTO.map(q=>['r:'+q,REV[q]]),...incInfo().map(c=>[iK({cat:c.k}),c.n])]]];
   return`<option value="">اختر الحساب</option>${G.map(([l,o])=>`<optgroup label="${l}">${opt(o,k||'')}</optgroup>`).join('')}`};
-const jrRow=(i,l={})=>`<div class="jl"><select name="k${i}" aria-label="حساب السطر ${i+1}">${jrAcc(l.k&&jeKey(l.k))}</select><input name="m${i}" inputmode="decimal" placeholder="مدين" aria-label="مدين السطر ${i+1}" value="${l.dr||''}"><input name="c${i}" inputmode="decimal" placeholder="دائن" aria-label="دائن السطر ${i+1}" value="${l.cr||''}"></div>`;
+const jrRow=(i,l={})=>`<div class="jl"><span class="ji">${i+1}</span><select name="k${i}" aria-label="الحساب">${jrAcc(l.k&&jeKey(l.k))}</select><input name="t${i}" class="jn" aria-label="بيان السطر" autocomplete="off" value="${h(l.s||'')}"><input name="m${i}" class="n" inputmode="decimal" placeholder="مدين" aria-label="مدين" autocomplete="off" value="${l.dr||''}"><input name="c${i}" class="n" inputmode="decimal" placeholder="دائن" aria-label="دائن" autocomplete="off" value="${l.cr||''}"><button type="button" class="jx" title="حذف السطر" aria-label="حذف السطر">×</button></div>`;
+const jrPut=()=>{const J=dlg.querySelector('#jl');J.insertAdjacentHTML('beforeend',jrRow(J.children.length));dlg._live()};
+const jrTot=v=>{let a=0,c=0;for(let i=0;v['k'+i]!==undefined;i++){a+=np(v['m'+i]);c+=np(v['c'+i])}return[r3(a),r3(c)]};
 const jrNo=()=>Math.max(0,...ents(D.meta.journal?.e).map(e=>+e[1].no||0))+1;
 function jrSave(id,o,N,msg){const old=D.meta.journal?.e?.[id],L=Object.fromEntries(N.map((l,i)=>['l'+p2(i),l]));for(const i in old?.L||{})if(!L[i])L[i]=null;
-  save('meta/journal',{e:{[id]:{...o,L}}},{}).then(()=>toast(msg,()=>save('meta/journal',{e:{[id]:old?{...old,L:{...Object.fromEntries(Object.keys(L).map(i=>[i,null])),...old.L}}:null}}))).catch(()=>{})}
+  save('meta/journal',{e:{[id]:{...o,L}}},{}).then(()=>toast(msg,()=>save('meta/journal',{e:{[id]:old?{...old,L:{...Object.fromEntries(Object.keys(L).map(i=>[i,null])),...Object.fromEntries(ents(old.L).map(([i,l])=>[i,{s:'',...l}]))}}:null}}))).catch(()=>{})}
 const ycIds=y=>ents(D.meta.journal?.e).map(e=>e[0]).filter(i=>i.startsWith('cl'+y));
 // قيود إقفال سنة: E القيود المقترحة، non مسحوبات بلا شريك
 function ycCalc(y){const Ms=Array.from({length:12},(_,i)=>`${y}-${p2(i+1)}`),B=[...bids(),...offs()],P=ptn(),net=r3(sum(B,Ms).net||0),E=[],non={};
@@ -744,7 +753,7 @@ function posts(B,P){const o=[],on=new Set(B),put=(b,m,d,k,t,dr,cr)=>{dr=r3(dr);c
       const [x,y]={exp:[e,'x:cash'],inc:['x:cash',iK(t)],in:['x:cash','x:min'],out:[isDraw(t)?'x:draw':'x:mout','x:cash']}[t.k]||[];if(x){put(b,m,t.d,x,s,a,0);put(b,m,t.d,y,s,0,a)}for(let j=n0;j<o.length;j++)o[j].i=i}}
   for(const [,d] of ents(D.dues))if(on.has(d.b))for(const [u,r] of ents(d.rows))for(const [,p] of ents(r.pays)){const q=payD(d.b,{...p,u});if(!inP(P,p.m,q))continue;
     const ac=p.k==='ac',t=`${ac?'صيانة تكييف':'صيانة سنوية'} ${d.y} · وحدة ${uno(d.b,u)}${p.via==='rent'?' · خصم من الإيجار':''}`;put(d.b,p.m,q,p.via==='rent'?'x:own':'x:cash',t,p.a,0);put(d.b,p.m,q,ac?'r:ac':'r:ann',t,0,p.a)}
-  for(const j of jes())if(on.has(j.b)&&inP(P,j.m,j.d))for(const l of j.lines){const n0=o.length;put(j.b,j.m,j.d,l.k,`قيد ${j.no} · ${j.s}`,l.dr,l.cr);if(o.length>n0)o[n0].j=j.id}
+  for(const j of jes())if(on.has(j.b)&&inP(P,j.m,j.d))for(const l of j.lines){const n0=o.length;put(j.b,j.m,j.d,l.k,`قيد ${j.no} · ${l.s}`,l.dr,l.cr);if(o.length>n0)o[n0].j=j.id}
   const key=x=>x.d||mend(x.m);return o.map((x,i)=>[key(x),i,x]).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:a[1]-b[1]).map(x=>x[2])}
 // ملخص كل حساب: [رصيد سابق (للخزينة والملاك والتحويلات فقط)، مدين، دائن]
 function acSums(L){const B=finB(),t={};const g=k=>t[k]??=[0,0,0];const op=openSum(B);if(op)g('x:cash')[0]=op;
@@ -795,10 +804,10 @@ const REP={
     if(G.length){kinds[rows.length]='net';rows.push(['إجمالي المسحوبات','','',r3(G.reduce((a,x)=>a+x[3],0))])}
     return{title:`كشف المسحوبات · ${who()} · ${pLab()}`,none:'لا توجد مسحوبات في هذه الفترة.',head:['التاريخ','البيان','من خزينة',['المبلغ',N]],rows,kinds,after:S.b==='all'&&rows.length?drawSum():[]}},
   // القيود اليدوية وقيود الإقفال. القيود التلقائية من التحصيل والمصروفات تظهر في كشف حساب
-  jr(){const rows=[],kinds={},P=period();let td=0;for(const j of self.PERM?.b?[]:jes().filter(j=>inP(P,j.m,j.d)).reverse()){const x=[`قيد ${j.no} · ${dn(j.d)} · ${j.s}`,'',bname(j.b),'',''];x.jid=j.id;kinds[rows.length]='sec';rows.push(x);
-      for(const l of j.lines){rows.push([acName(l.k),j.n||'','',l.dr||'',l.cr||'']);td=r3(td+l.dr)}}
+  jr(){const rows=[],kinds={},P=period();let td=0;for(const j of self.PERM?.b?[]:jes().filter(j=>inP(P,j.m,j.d)).reverse()){const x=[`قيد ${j.no} · ${dn(j.d)}`,[j.lines.some(l=>l.s===j.s)?'':j.s,j.n].filter(Boolean).join(' · '),bname(j.b),'',''];let t=0;x.jid=j.id;kinds[rows.length]='sec';rows.push(x);
+      for(const l of j.lines){rows.push([acName(l.k),l.s,'',l.dr||'',l.cr||'']);t=r3(t+l.dr)}td=r3(td+t);kinds[rows.length]='tot';rows.push(['إجمالي القيد','','',t,t])}
     if(rows.length){kinds[rows.length]='net';rows.push(['إجمالي القيود','','',td,td])}
-    return{title:'قيود اليومية · '+pLab(),note:'القيود اليدوية وقيود الإقفال. قيود التحصيل والمصروفات والمسحوبات يسجلها البرنامج تلقائياً وتظهر في كشف حساب.',none:self.PERM?.b?'هذه الصفحة تحتاج صلاحية كل العمارات.':'لا توجد قيود في هذه الفترة. اضغط «قيد جديد».',head:['الحساب','ملاحظات','على دفتر',['مدين',N],['دائن',N]],rows,kinds,after:ycStale()}},
+    return{title:'قيود اليومية · '+pLab(),note:'القيود اليدوية وقيود الإقفال. قيود التحصيل والمصروفات والمسحوبات يسجلها البرنامج تلقائياً وتظهر في كشف حساب.',none:self.PERM?.b?'هذه الصفحة تحتاج صلاحية كل العمارات.':'لا توجد قيود في هذه الفترة. اضغط «قيد جديد».',head:['الحساب','البيان','على دفتر',['مدين',N],['دائن',N]],rows,kinds,after:ycStale()}},
   pcur(){const rows=[],kinds={},B=[...bids(),...offs()],ok=!self.PERM?.b,L=ok?posts(B,period()).filter(x=>x.k[0]==='p'):[],L0=ok?posts(B,before(period()[0])).filter(x=>x.k[0]==='p'):[],af=[];
     for(const p of ok?ptn():[]){const k='p:'+p.k,M=L.filter(x=>x.k===k);let bal=r3(L0.reduce((s,x)=>s+(x.k===k?x.cr-x.dr:0),0));if(!M.length&&!bal)continue;kinds[rows.length]='sec';rows.push([p.n,'','','','']);if(bal)rows.push(['رصيد سابق','','','',bal]);
       let d=0,c=0;for(const x of M){bal=r3(bal+x.cr-x.dr);d=r3(d+x.dr);c=r3(c+x.cr);const w=[x.d,x.t,x.dr||'',x.cr||'',bal];rows.push(w)}kinds[rows.length]='tot';rows.push(['رصيد '+p.n,bal<0?'مستحق عليه':'مستحق له',d,c,bal])}

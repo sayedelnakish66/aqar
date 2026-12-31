@@ -167,11 +167,11 @@ const dueSum=r=>{let p=0,a=0;for(const [,x] of ents(r.pays))x.k==='ac'?a+=x.a:p+
 // تاريخ آخر سداد: اليوم إن سُجل، وإلا اسم الشهر الذي سُجلت فيه الدفعة
 const lastPay=(b,u,r,ac)=>{const L=ents(r.pays).map(e=>e[1]).filter(p=>(p.k==='ac')===!!ac&&p.a).map(p=>{const d=payD(b,{...p,u})||'';return[d||mend(p.m),d||mname(p.m)]}).sort((x,y)=>x[0]<y[0]?-1:1);return{t:L.pop()?.[1]||'',more:L.length}};
 // ---------- قيود اليومية ----------
-// meta/journal.e = {رقم: {no, d تاريخ, b العمارة أو المكتب, s بيان, n ملاحظات, L: {سطر: {k حساب, dr, cr}}}}
+// meta/journal.e = {رقم: {no, d تاريخ, b العمارة أو المكتب, s بيان, n ملاحظات, L: {سطر: {k حساب, dr, cr, s بيان السطر، وفارغ يعني بيان القيد}}}}
 // الحسابات: e: مصروف، r: إيراد، x:cash، x:draw المسحوبات، p: جاري شريك، x:re أرباح موزعة، x:eq تسويات افتتاحية
 const incTo=k=>{const c=cfg().icats||{};for(let i=0;i<9&&c[k]?.del&&c[k].to;i++)k=c[k].to;return k};
 const jeKey=k=>k.startsWith('e:')?'e:'+catTo(k.slice(2)):k==='r:inc'||k.startsWith('r:i_')?(q=>q==='inc'||AUTO.includes(q)?'r:'+q:'r:i_'+q)(incTo(k==='r:inc'?'inc':k.slice(4))):k;
-const jes=()=>jeM??=ents(D.meta.journal?.e).map(([id,x])=>({id,...x,m:x.d.slice(0,7),lines:ents(x.L).sort((a,b)=>a[0]<b[0]?-1:1).map(([,l])=>({k:jeKey(l.k),dr:+l.dr||0,cr:+l.cr||0}))})).sort((a,b)=>a.d!==b.d?(a.d<b.d?-1:1):(a.no||0)-(b.no||0));
+const jes=()=>jeM??=ents(D.meta.journal?.e).map(([id,x])=>{const lines=ents(x.L).sort((a,b)=>a[0]<b[0]?-1:1).map(([,l])=>({k:jeKey(l.k),dr:+l.dr||0,cr:+l.cr||0,s:l.s||x.s||''}));return{id,...x,s:x.s||lines[0]?.s||'',m:x.d.slice(0,7),lines}}).sort((a,b)=>a.d!==b.d?(a.d<b.d?-1:1):(a.no||0)-(b.no||0));
 // أثر القيود على أرقام العمارة. jc يعادل ما ليس نقدية حتى لا يتغير رصيد الخزينة إلا بسطر الخزينة
 function addJe(s,b,P){for(const j of jes())if(j.b===b&&inP(P,j.m,j.d))for(const {k,dr,cr} of j.lines){const t=k.slice(2),a=dr-cr,z=(f,v)=>s[f]=(s[f]||0)+v;
   if(k[0]==='e'){s.exp+=a;s.cats[t]=(s.cats[t]||0)+a;z('jc',a)}
