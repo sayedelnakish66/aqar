@@ -145,3 +145,6 @@ nav a[data-rm]::after,.rbtn::after{content:"";display:inline-block;width:7px;hei
 .ddp{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:20px}.ddp .acb,.ddp .ecb{margin:0}
 @media(max-width:700px){#rmenu button{min-height:44px}}@media print{#rmenu,.ddp{display:none!important}}
 .zs{flex:1 1 180px}.bar .zs input{width:100%}
+.jl{display:grid;grid-template-columns:minmax(0,1fr) 110px 110px;gap:8px;margin-bottom:8px}.jrh{display:inline-flex;flex-wrap:wrap;gap:10px;align-items:center}
+@media(max-width:700px){.jl{grid-template-columns:1fr 1fr}.jl select{grid-column:1/-1}}
+@media print{.jrh button{display:none}}

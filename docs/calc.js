@@ -25,8 +25,8 @@ const isDraw=t=>t.k==='out'&&(!!t.w||/خارج البرنامج/.test(t.s||''));
 // أسماء الحسابات التلقائية تُعدّل من الإعدادات cfg().rev
 const REV0={com:'عمولات تحصيل إيجار الشقق',mnt:'إيراد الصيانة الشهرية',ann:'إيراد الصيانة السنوية',ac:'إيراد صيانة التكييف',wat:'إيراد الماء الخارجي',inc:'إيرادات أخرى'},REV={...REV0};
 const AUTO=['com','mnt','ann','ac','wat'];
-let memo={},payIdx=null;
-function dirty(){memo={};payIdx=null;for(const c of catAll())CAT[c.k]=c.n;for(const c of incAll())INC[c.k]=c.n;for(const k in REV0)REV[k]=k==='inc'?INC.inc:cfg().rev?.[k]||REV0[k];for(const k of AUTO)INC[k]=REV[k]}
+let memo={},payIdx=null,jeM=null;
+function dirty(){memo={};payIdx=null;jeM=null;for(const c of catAll())CAT[c.k]=c.n;for(const c of incAll())INC[c.k]=c.n;for(const k in REV0)REV[k]=k==='inc'?INC.inc:cfg().rev?.[k]||REV0[k];for(const k of AUTO)INC[k]=REV[k]}
 // دفعات الصيانة السنوية مفهرسة حسب شهر الإثبات
 function pays(b,m){
   if(!payIdx){payIdx={};for(const [,d] of ents(D.dues))for(const [u,r] of ents(d.rows))for(const [id,p] of ents(r.pays))(payIdx[mkey(d.b,p.m)]??=[]).push({u,id,y:d.y,...p})}
@@ -76,7 +76,7 @@ function calcRange(b,tok){
   pays(b,'');for(const k in payIdx){const p0=payIdx[k][0];if(k!==mkey(b,p0.m))continue;for(const p of payIdx[k]){if(!inP(P,p.m,payD(b,p)))continue;
     s[p.k==='ac'?'ac':'ann']+=p.a;if(p.via!=='rent')s.cashAnn+=p.a;else if(!rowOf(b,p.u,p.m)){s.own-=p.a;s.pay-=p.a;s.ownN+=p.a}}}
   for(const [,d] of ents(D.months))if(d.b===b)for(const [,t] of ents(d.tx))if(inP(P,d.m,t.d))addTx(s,t);
-  return total(s);
+  addJe(s,b,P);return total(s);
 }
 function addTx(s,t){const a=+t.a||0;
   if(t.k==='exp'){s.exp+=a;s.cats[t.cat||'other']=(s.cats[t.cat||'other']||0)+a}
@@ -84,7 +84,7 @@ function addTx(s,t){const a=+t.a||0;
   else if(t.k==='inc'){s.inc+=a;s.ics[incOf(t)]=(s.ics[incOf(t)]||0)+a}else if(t.k==='in')s.min+=a;else if(t.k==='out')s.mout+=a}
 function total(s){
   s.rev=s.com+s.mnt+s.ann+s.ac+s.wat+s.inc;s.net=s.rev-s.exp;
-  s.cash=s.paid+s.cashAnn+s.inc+(s.man||0)+s.min-s.exp-s.out-s.mout;
+  s.cash=s.paid+s.cashAnn+s.inc+(s.man||0)+(s.jc||0)+s.min-s.exp-s.out-s.mout;
   for(const f in s)if(typeof s[f]==='number')s[f]=r3(s[f]);
   return s;
 }
@@ -95,14 +95,14 @@ function calcMonth(b,m){
   for(const p of pays(b,m)){s[p.k==='ac'?'ac':'ann']+=p.a;if(p.via!=='rent')s.cashAnn+=p.a;
     else if(!d.rows?.[p.u]){s.own-=p.a;s.pay-=p.a;s.ownN+=p.a}}
   for(const [,t] of ents(d.tx))addTx(s,t);
-  return memo[k]=total(s);
+  addJe(s,b,[m]);return memo[k]=total(s);
 }
 function sum(bs,ms){
   const t={cats:{},ics:{}};
   for(const b of bs)for(const m of ms){const c=calcMonth(b,m);for(const f in c)if(f==='cats'||f==='ics')for(const k in c[f])t[f][k]=r3((t[f][k]||0)+c[f][k]);else t[f]=r3((t[f]||0)+c[f])}
   return t;
 }
-const allMonths=()=>{const s=new Set();for(const [,d] of ents(D.months))s.add(d.m);for(const [,d] of ents(D.dues))for(const [,r] of ents(d.rows))for(const [,p] of ents(r.pays))s.add(p.m);return[...s].sort()};
+const allMonths=()=>{const s=new Set();for(const [,d] of ents(D.months))s.add(d.m);for(const [,d] of ents(D.dues))for(const [,r] of ents(d.rows))for(const [,p] of ents(r.pays))s.add(p.m);for(const j of jes())s.add(j.m);return[...s].sort()};
 const bids=()=>ents(D.buildings).sort((a,b)=>(a[1].i||0)-(b[1].i||0)).map(e=>e[0]);
 const bname=b=>b==='office'?(D.meta.settings?.office||'المكتب'):D.buildings[b]?.name||b;
 const opening=b=>+(b==='office'?D.meta.settings?.open:D.buildings[b]?.open)||0;
@@ -166,6 +166,17 @@ function arrears(){ // كل متبقٍ: إيجار أو صيانة شهرية، 
 const dueSum=r=>{let p=0,a=0;for(const [,x] of ents(r.pays))x.k==='ac'?a+=x.a:p+=x.a;return{p:r3(p),a:r3(a),rem:r3(Math.max(0,(+r.due||0)-p)),arem:r3(Math.max(0,(+r.ac||0)-a))}};
 // تاريخ آخر سداد: اليوم إن سُجل، وإلا اسم الشهر الذي سُجلت فيه الدفعة
 const lastPay=(b,u,r,ac)=>{const L=ents(r.pays).map(e=>e[1]).filter(p=>(p.k==='ac')===!!ac&&p.a).map(p=>{const d=payD(b,{...p,u})||'';return[d||mend(p.m),d||mname(p.m)]}).sort((x,y)=>x[0]<y[0]?-1:1);return{t:L.pop()?.[1]||'',more:L.length}};
+// ---------- قيود اليومية ----------
+// meta/journal.e = {رقم: {no, d تاريخ, b العمارة أو المكتب, s بيان, n ملاحظات, L: {سطر: {k حساب, dr, cr}}}}
+// الحسابات: e: مصروف، r: إيراد، x:cash، x:draw المسحوبات، p: جاري شريك، x:re أرباح موزعة، x:eq تسويات افتتاحية
+const incTo=k=>{const c=cfg().icats||{};for(let i=0;i<9&&c[k]?.del&&c[k].to;i++)k=c[k].to;return k};
+const jeKey=k=>k.startsWith('e:')?'e:'+catTo(k.slice(2)):k==='r:inc'||k.startsWith('r:i_')?(q=>q==='inc'||AUTO.includes(q)?'r:'+q:'r:i_'+q)(incTo(k==='r:inc'?'inc':k.slice(4))):k;
+const jes=()=>jeM??=ents(D.meta.journal?.e).map(([id,x])=>({id,...x,m:x.d.slice(0,7),lines:ents(x.L).sort((a,b)=>a[0]<b[0]?-1:1).map(([,l])=>({k:jeKey(l.k),dr:+l.dr||0,cr:+l.cr||0}))})).sort((a,b)=>a.d!==b.d?(a.d<b.d?-1:1):(a.no||0)-(b.no||0));
+// أثر القيود على أرقام العمارة. jc يعادل ما ليس نقدية حتى لا يتغير رصيد الخزينة إلا بسطر الخزينة
+function addJe(s,b,P){for(const j of jes())if(j.b===b&&inP(P,j.m,j.d))for(const {k,dr,cr} of j.lines){const t=k.slice(2),a=dr-cr,z=(f,v)=>s[f]=(s[f]||0)+v;
+  if(k[0]==='e'){s.exp+=a;s.cats[t]=(s.cats[t]||0)+a;z('jc',a)}
+  else if(k[0]==='r'){if(AUTO.includes(t)){s[t]-=a;z('m_'+t,-a)}else{const c=t.replace(/^i_/,'');s.inc-=a;s.ics[c]=(s.ics[c]||0)-a}z('jc',a)}
+  else if(k==='x:cash')z('jc',a);else if(k==='x:draw')z('jdr',-a);else if(k==='x:re')z('jre',-a);else if(k==='x:eq')z('jeq',-a);else if(k[0]==='p')z('jp_'+t,-a)}}
 // شركاء المكتب ونسبهم من صافي النشاط (كل العمارات والمكتب). الأسماء والنسب في الإعدادات cfg().ptn وليست في الكود
 const ptn=()=>ents(cfg().ptn).map(([k,x])=>({k,n:x.n,p:+x.p||0})).sort((a,b)=>a.k<b.k?-1:1);
 const share=(net,L=ptn())=>L.map(x=>r3((net||0)*x.p/100));
@@ -178,7 +189,7 @@ const openSum=bs=>r3(bs.reduce((s,b)=>s+opening(b),0));
 const ytd0=m=>isR(m)?rtok(rget(m).z.slice(0,4)+'-01-01',rget(m).z,rget(m).k):m.slice(0,4)+'-01';
 function position(bs,end){ // المركز المالي في نهاية شهر end. الأصول = الالتزامات + حقوق المكتب دائماً
   const all=sum(bs,upto(end)),old=sum(bs,before(ytd0(end))),z=k=>all[k]||0,open=openSum(bs);
-  const p={open,cash:r3(open+z('cash')),adv:z('ownN'),trust:z('ownP'),old:old.net||0,cur:r3(z('net')-(old.net||0)),mv:r3(z('min')-z('mout')),rem:z('rem')};
-  p.assets=r3(p.cash+p.adv);p.equity=r3(p.open+p.old+p.cur+p.mv);p.total=r3(p.trust+p.equity);return p;
+  const p={open,cash:r3(open+z('cash')),adv:z('ownN'),trust:z('ownP'),old:old.net||0,cur:r3(z('net')-(old.net||0)),mv:r3(z('min')-z('mout')+z('jdr')),re:z('jre'),eq:z('jeq'),pt:Object.fromEntries(ptn().map(x=>[x.k,z('jp_'+x.k)])),rem:z('rem')};
+  p.assets=r3(p.cash+p.adv);p.equity=r3(p.open+p.old+p.cur+p.mv+p.re+p.eq+Object.values(p.pt).reduce((s,x)=>s+x,0));p.total=r3(p.trust+p.equity);return p;
 }
 if(typeof module!=='undefined')module.exports={unitAt,since,openRows,changeUnit,units,D,rtok,mend,dadd,before,upto,ytd,ents,rowsFor,payD,openSum,calcMonth,sum,balance,arrears,dirty,bids,position,sum};

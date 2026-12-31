@@ -164,15 +164,17 @@ function table(wb,x,name,t){
 }
 
 // ---------- الملفات ----------
-const monthsOf=(b,P)=>{const s=new Set();for(const [,,,m] of rowsFor(b,P))s.add(m);for(const [,d] of ents(D.months))if(d.b===b&&ents(d.tx).some(([,t])=>inP(P,d.m,t.d)))s.add(d.m);for(const [,d] of ents(D.dues))if(d.b===b)for(const [u,r] of ents(d.rows))for(const [,p] of ents(r.pays))if(inP(P,p.m,payD(b,{...p,u})))s.add(p.m);return[...s].sort()};
+const monthsOf=(b,P)=>{const s=new Set();for(const [,,,m] of rowsFor(b,P))s.add(m);for(const [,d] of ents(D.months))if(d.b===b&&ents(d.tx).some(([,t])=>inP(P,d.m,t.d)))s.add(d.m);for(const [,d] of ents(D.dues))if(d.b===b)for(const [u,r] of ents(d.rows))for(const [,p] of ents(r.pays))if(inP(P,p.m,payD(b,{...p,u})))s.add(p.m);for(const j of jes())if(j.b===b&&inP(P,j.m,j.d)&&j.lines.some(l=>'er'.includes(l.k[0])))s.add(j.m);return[...s].sort()};
 const txs=(b,m,P,k)=>ents(D.months[mkey(b,m)]?.tx).map(e=>e[1]).filter(t=>k.includes(t.k)&&inP(P,m,t.d)).sort((a,z)=>(a.d||'9')<(z.d||'9')?-1:1);
+// أسطر قيود اليومية على المصروفات (e) أو الإيرادات (r)
+const jeL=(b,m,P,g)=>jes().filter(j=>j.b===b&&j.m===m&&inP(P,j.m,j.d)).flatMap(j=>j.lines.filter(l=>l.k[0]===g).map(l=>[j.d,r3(g==='e'?l.dr-l.cr:l.cr-l.dr),j.s,'قيد '+j.no]));
 const labeler=ms=>{const one=new Set(ms.map(m=>m.slice(0,4))).size<2;return m=>one?MO[+m.slice(5)-1]:mname(m)};
 function books(wb,x,b,ms,label,refs,dref){
-  const exp=ledger(wb,'المصروفات',`مصروفات ${bname(b)} - ${x.lab}`,'مصروفات',ms.map(m=>[label(m),txs(b,m,x.P,['exp']).map(t=>[t.d,+t.a||0,t.s||x.CAT[t.cat]||'',t.n||''])]));
+  const exp=ledger(wb,'المصروفات',`مصروفات ${bname(b)} - ${x.lab}`,'مصروفات',ms.map(m=>[label(m),[...txs(b,m,x.P,['exp']).map(t=>[t.d,+t.a||0,t.s||x.CAT[t.cat]||'',t.n||'']),...jeL(b,m,x.P,'e')]]));
   const rev=ledger(wb,'الإيرادات',`إيرادات ${bname(b)} - ${x.lab}`,'إيرادات',ms.map(m=>{const rows=[],T={com:0,mnt:0,wat:0},A={ann:0,ac:0};for(const [,,c,k] of rowsFor(b,x.P))if(k===m)for(const f in T)T[f]=r3(T[f]+c[f]);for(const p of pays(b,m))if(inP(x.P,p.m,payD(b,p)))A[p.k==='ac'?'ac':'ann']=r3(A[p.k==='ac'?'ac':'ann']+p.a);
     const add=(v,t,F)=>{if(v)rows.push(['',F?f(F,v):v,t,''])},lk=k=>{const L=(dref||[]).map(r=>r[k][m]).filter(r=>r&&r[1]);return L.length&&Math.abs(L.reduce((s,r)=>s+r[1],0)-A[k])<.001?L.map(r=>r[0]).join('+'):''};
     add(A.ann,'إيرادات العمارة من الصيانة السنوية',lk('ann'));add(A.ac,'إيرادات العمارة من صيانة التكييف',lk('ac'));add(T.mnt,'إيرادات العمارة من الصيانة الشهرية',refs?.[m]?.mnt);add(T.com,'إيرادات العمارة من عمولات تحصيل الإيجار',refs?.[m]?.com);add(T.wat,'إيرادات العمارة من الماء الخارجي',refs?.[m]?.wat);
-    for(const t of txs(b,m,x.P,['inc']))rows.push([t.d,+t.a||0,t.s||'إيراد آخر',t.n||'']);return[label(m),rows]}));
+    for(const t of txs(b,m,x.P,['inc']))rows.push([t.d,+t.a||0,t.s||'إيراد آخر',t.n||'']);rows.push(...jeL(b,m,x.P,'r'));return[label(m),rows]}));
   result(wb,x,b,ms,label,rev,exp);
   const mv=ms.flatMap(m=>txs(b,m,x.P,['in','out']).map(t=>[t.d||'',t.s||'',t.k==='in'?+t.a:'',t.k==='out'?+t.a:'',t.n||'']));
   if(mv.length)table(wb,x,'تحويلات الخزينة',{title:`تحويلات وسحوبات ${bname(b)} - ${x.lab}`,head:['التاريخ','البيان',['وارد','n'],['صادر','n'],'ملاحظات'],rows:mv,foot:['الإجمالي','',r3(mv.reduce((s,r)=>s+(+r[2]||0),0)),r3(mv.reduce((s,r)=>s+(+r[3]||0),0)),'']});
