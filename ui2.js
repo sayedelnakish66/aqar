@@ -19,7 +19,7 @@ function drawNav(){
   nav.innerHTML=G.map(([g,l])=>{const L=l.filter(k=>can(k));return L.length?`<div class="ng" role="group" aria-label="${g}"><span class="nl">${g}</span>${L.map(k=>k!=='reports'?link(k):
     `<button type="button" class="nb${c==='reports'?' on':''}" data-rep-t aria-expanded="${open}">${ic(k)}<span>${T[k]}</span></button>${open?`<div class="nr">${RG.map(([q,r])=>`<span>${q}</span>${r.map(([i,t])=>`<button type="button" ${at('rep',{rep:i})}${c==='reports'&&S.rep===i?' aria-current="page"':''}>${t}</button>`).join('')}`).join('')}</div>`:''}`).join('')}</div>`:''}).join('');
   mbar.innerHTML=['home','rent','money','find'].filter(k=>can(k)).map(k=>`<a href="#${k}"${k===c?' aria-current="page"':''}>${ic(k)}<span>${{rent:'التحصيل',money:'المصروفات',find:'بحث'}[k]||T[k]}</span></a>`).join('')+`<button type="button" data-more aria-expanded="false">${ic('more')}<span>المزيد</span></button>`;
-  pt.textContent=x.tab==='scan'?'الإدخال الذكي':c==='none'?'':T[c]||'';
+  pt.hidden=x.tab==='home';pt.textContent=x.tab==='scan'?'الإدخال الذكي':c==='none'?'':T[c]||'';
 }
 document.addEventListener('click',e=>{
   if(e.target.closest('[data-rep-t]')){rep=!(rep??cur()==='reports');drawNav();nav.querySelector('[data-rep-t]').focus();return}
@@ -46,8 +46,7 @@ V.home.draw=()=>{
   const L=Object.values(g).sort((a,b)=>b.t-a.t),li=[...(al?.querySelectorAll('li')||[])].filter(l=>!l.textContent.startsWith('متأخرات إيجار'));
   const q=[['rent','تحصيل إيجار',at('quick',{to:'rent'})],['tx','مصروف أو إيراد',at('tx')],['draw','سحب',at('draw')],['jr','قيد يومية',at('jr')],['goto','الإدخال الذكي',at('goto',{to:'scan'}),'scan']];
   const qk=q.filter(([a,,,s])=>a==='rent'?ed('rent'):s?ed('scan'):may(a)&&(a!=='jr'||can('journal'))).map(([,n,a],i)=>`<button type="button" class="${i?'':'p'}" ${a}>${n}</button>`).join('');
-  return`${out(call)}${qk?`<div class="qk">${qk}</div>`:''}
-  ${city()}
+  return`${out(call)}${city()}${qk?`<div class="qk">${qk}</div>`:''}
   <div class="hm"><div class="fu"><h2>يحتاج متابعة</h2>
     ${L.length?`<div class="fh"><h3>إيجارات وصيانة شهرية متأخرة</h3><b class="hot">${kd(L.reduce((s,o)=>s+o.t,0))}</b></div><ul class="al ar">${L.slice(0,5).map(o=>{const m=o.ms.sort()[0];return`<li><span><b>${h(bname(o.b))} ${h(uno(o.b,o.u))}</b> ${h(o.who||'')}<small>${o.ms.length>1?`${o.ms.length} شهور، أقدمها ${h(mname(m))}`:h(mname(m))}</small></span><b>${kd(o.t)}</b>${ed('rent')?btn('تحصيل','collect',{b:o.b,u:o.u,m}):''}</li>`}).join('')}</ul>${can('reports')?`<p class="fm">${btn(L.length>5?`كل المتأخرين (${L.length} وحدة)`:'كشف المتأخرات','goto',{to:'reports',rep:'arrears'})}</p>`:''}`:''}
     ${li.length?`<div class="fh"><h3>مواعيد وتنبيهات</h3></div><ul class="al">${li.slice(0,5).map(l=>l.outerHTML).join('')}</ul>${li.length>5?`<details class="fd"><summary>باقي التنبيهات (${li.length-5})</summary><ul class="al">${li.slice(5).map(l=>l.outerHTML).join('')}</ul></details>`:''}`:''}
@@ -64,8 +63,8 @@ V.rent.draw=()=>{
   return(t.content.querySelector('.kpi')?.outerHTML||'')+`<section><header><h2>وحدات لم تُحصّل بالكامل</h2><span class="mut">${L.length} وحدة</span></header>${L.length?tbl([...(all?['العمارة']:[]),'الوحدة','المستأجر والمالك','الشهور المتبقية',['المتبقي','n']],L.map(o=>[...(all?[h(bname(o.b))]:[]),`<b>${h(uno(o.b,o.u))}</b>`,`${h(o.r.t||o.r.o||'-')}${o.r.t&&o.r.o?`<small>${h(o.r.o)}</small>`:''}`,`<span class="ms">${o.ms.map(([m,a])=>`<button type="button" class="s" ${at('collect',{b:o.b,u:o.u,m})} title="تحصيل ${h(mname(m))}">${h(MN[+m.slice(5,7)-1])} <b>${f0(a)}</b></button>`).join('')}</span>`,`<b class="hot">${kd(o.t)}</b>`]),['الإجمالي',...(all?['']:[]),'','',kd(L.reduce((s,o)=>s+o.t,0))]):'<p class="empty">كل الوحدات محصّلة في هذه السنة.</p>'}</section>`};
 
 // ---------- الأعمدة الظاهرة ----------
-let hid={};try{hid=JSON.parse(localStorage.trial_aqarCols||'{}')}catch{}
-const keepH=()=>{try{localStorage.trial_aqarCols=JSON.stringify(hid)}catch{}};
+let hid={};try{hid=JSON.parse(localStorage.aqarCols||'{}')}catch{}
+const keepH=()=>{try{localStorage.aqarCols=JSON.stringify(hid)}catch{}};
 const heads=t=>[...t.tHead.rows[0].cells].map(c=>c.textContent.trim());
 function cols(t){const off=new Set(hid[t._ck]||[]),H=heads(t);for(const r of t.rows)if(r.cells.length===H.length)H.forEach((n,i)=>{r.cells[i].hidden=!!n&&off.has(n)});fit(t)}
 const fit=t=>{const w=t.parentElement;w.classList.remove('fit');if(t.scrollWidth<=w.clientWidth+1)w.classList.add('fit')};

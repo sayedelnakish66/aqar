@@ -1,0 +1,48 @@
+/* الشكل الجديد. يُحمّل بعد app.css */
+:root{--bg:light-dark(#f6fafa,#0d1c24);--side:256px}
+@media screen{
+#pt{font-size:26px;margin:0 0 16px}
+.top .acct{flex:none;padding:12px 12px 0;order:9;margin-top:auto;display:grid;justify-items:start;justify-content:stretch;gap:0;color:var(--mut);font-size:13px;border-top:1px solid color-mix(in srgb,var(--ink) 18%,transparent)}.top .acct span{max-width:100%}.top .acct button:not(.p){border:0;padding:2px 0;min-height:34px;font-size:14px;white-space:normal;text-align:start}.top .acct button:hover{text-decoration:underline;text-underline-offset:4px}
+nav a,.nb{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:7px 12px;border:0;font-size:15px;font-weight:500;line-height:1.35;text-align:start;white-space:normal;color:var(--ink);text-decoration:none}
+nav a span,.nb span{flex:1}.ni{flex:none;opacity:.75}[aria-current]>.ni,.on>.ni{opacity:1}
+.nb::after{content:"";flex:none;width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin-bottom:4px}.nb[aria-expanded=true]::after{transform:rotate(225deg);margin-bottom:-4px}
+.ng{display:grid;gap:1px}.nl{font-size:13px;color:var(--mut);padding:0 12px 4px}
+.nr{display:grid;padding:2px 30px 8px 0}.nr span{font-size:13px;color:var(--mut);padding:8px 12px 2px}.nr button{border:0;min-height:34px;padding:4px 12px;font-size:14px;text-align:start;white-space:normal;border-radius:8px}
+.nr button:hover{background:color-mix(in srgb,var(--panel) 45%,transparent)}.nr button[aria-current]{background:var(--panel);font-weight:600}
+.scroll.fit{overflow:visible}.fit>table>thead th{position:sticky;top:0;background:var(--bg);z-index:2}#view .scroll>table{border-collapse:separate;border-spacing:0}
+.scroll:not(.fit):has(>table>tbody>tr:nth-child(12)){max-height:82dvh;overflow:auto}.scroll:not(.fit)>table>thead th{position:sticky;top:0;background:var(--bg);z-index:2}
+.cl{position:relative;width:fit-content;margin-inline-start:auto}.cl>summary{list-style:none;cursor:pointer;border:1px solid var(--line);border-radius:8px;padding:5px 12px;font-size:15px;background:var(--panel)}.cl>summary::-webkit-details-marker{display:none}
+.cl>div{position:absolute;inset-inline-end:0;top:calc(100% + 6px);z-index:8;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 14px;width:230px;max-height:60dvh;overflow:auto;box-shadow:0 12px 32px rgb(0 0 0/.18)}.cl label.ck{min-height:38px;font-size:15px}
+section>header .cl{margin-inline-start:0}section>header:has(.cl)>.mut{margin-inline-start:auto}
+.ms{display:flex;flex-wrap:wrap;gap:6px}.ms button{background:var(--panel)}
+.qk{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}.qk button:not(.p){background:var(--panel)}
+.hm{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(250px,1fr);gap:28px 40px;align-items:start}
+.fh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:16px;padding-bottom:6px;border-bottom:2px solid var(--ink)}.fh>b{font:700 20px/1.3 var(--head)}
+.ar li>span{flex:1}.ar small{display:block;color:var(--mut);font-size:14px}.ar li>b{white-space:nowrap}.fm{margin:10px 0 0}
+.fd summary{cursor:pointer;padding:10px 0;color:var(--mut)}
+.mn{display:grid;gap:26px}.mn>.kpi{background:var(--sea);border-radius:14px;padding:20px 22px}.mn section{margin:0}.mn section h2{font-size:17px}.mn section .kpi div:first-child{border:0}.mn .kpi{display:block}.mn section .kpi{padding:0}.mn section .kpi span{color:var(--mut)}.mn .kpi div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-top:1px solid color-mix(in srgb,var(--ink) 18%,transparent)}
+.mn .kpi .wide{display:grid;justify-content:start;gap:2px;border:0;padding:0 0 14px}.mn .kpi b{font-size:19px}.mn .kpi .big{font-size:40px}.mn .kpi span{color:color-mix(in srgb,var(--ink) 80%,var(--sea))}
+.ct{margin:0 0 30px}.ct .key{margin:0}.city{margin-inline:0;padding:24px 24px 0;border-radius:14px 14px 0 0}
+}
+@media screen and (min-width:901px){
+body{display:grid;grid-template-columns:var(--side) minmax(0,1fr);align-items:start}
+.top{position:sticky;top:0;height:100dvh;overflow-y:auto;padding:0;scrollbar-width:thin}.top .wrap{display:flex;flex-flow:column;align-items:stretch;gap:20px;min-height:100%;padding:22px 14px 16px;max-width:none}
+h1{font-size:19px;margin:0;padding-inline:12px}nav#nav{display:grid;gap:18px;flex:none;overflow:visible;margin-inline-end:-14px}
+/* الصفحة المفتوحة متصلة بلسان القائمة */
+#nav a,.nb{border-radius:0 10px 10px 0}#nav a:hover,.nb:hover{background:color-mix(in srgb,var(--bg) 45%,transparent)}#nav a[aria-current]{background:var(--bg)}.nb.on{font-weight:600}
+.nl{padding-inline:12px}.nr{padding-inline-end:14px}
+main.wrap{width:100%;max-width:1360px;padding:26px 34px 70px;margin:0}#mbar{display:none}
+#toast{inset-inline:calc(var(--side) + 16px) 16px}
+}
+@media screen and (max-width:900px){
+.top{padding:12px 0;position:static}.top .wrap{display:block}h1{margin:0;font-size:20px}#nav,.top .acct{display:none}
+main{padding-block:16px 110px}
+#mbar{position:fixed;inset:auto 0 0;z-index:12;display:flex;gap:0;background:var(--panel);border-top:1px solid var(--line);padding:4px 6px calc(4px + env(safe-area-inset-bottom))}
+#mbar>*{flex:1;display:grid;justify-items:center;gap:2px;border:0;border-radius:10px;padding:6px 2px;min-height:52px;font-size:13px;font-weight:500;text-align:center}#mbar [aria-current]{background:var(--sea)}
+.top.open .wrap{display:flex;flex-flow:column;align-items:stretch}.top.open{position:fixed;inset:0;z-index:11;background:var(--sea);overflow-y:auto;padding:18px 0 90px}.top.open #nav{display:grid;gap:18px;margin-top:16px;overflow:visible}.top.open .acct{display:grid;margin-top:18px}.mopen{overflow:hidden}
+#nav a,.nb{border-radius:10px;min-height:46px}#nav a[aria-current]{background:var(--panel)}.nr button{min-height:42px}
+#toast{inset-block-end:84px}.hm{grid-template-columns:minmax(0,1fr)}.mn{order:-1}.mn .kpi .big{font-size:36px}
+.city{padding:16px 14px 0;gap:18px 14px}
+}
+@media screen and (max-width:700px){.fit>table.stack>thead th{position:static;box-shadow:none}.scroll:not(.fit):has(>table.stack){max-height:none!important}.qk button{flex:1 1 40%}.cl>div{inset-inline:auto 0}}
+@media print{#mbar,#pt,.cl,.qk{display:none!important}}

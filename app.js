@@ -1,5 +1,4 @@
 {
-const LK=self.LK||''; // بادئة التخزين المحلي للنسخة التجريبية
 const $=s=>document.querySelector(s),view=$('#view'),bar=$('#bar'),dlg=$('#dlg'),toastEl=$('#toast');
 const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f0=x=>r3(x).toLocaleString('en-US',{maximumFractionDigits:3});
@@ -19,8 +18,8 @@ const TABS=[['home','الرئيسية'],['rent','تحصيل الإيجار'],['a
 
 // ---------- الحالة ----------
 let S={b:'all',m:today().slice(0,7),y:+today().slice(0,4),per:'m',rep:'income',q:'',f:'all',own:''},tab='home',db=null,dl=null,ready=0,cur=null;
-try{Object.assign(S,JSON.parse(localStorage[LK+'aqar']||'{}'),{q:'',ec:[],ac:[],ax:[],af:'',rq:'',rs:'',rn:'',zq:'',zb:'',zt:'',za:'',zw:'',zc:'',z1:'',z2:'',n1:'',n2:'',zall:0})}catch{}
-const keep=()=>{try{localStorage[LK+'aqar']=JSON.stringify(S)}catch{}};
+try{Object.assign(S,JSON.parse(localStorage.aqar||'{}'),{q:'',ec:[],ac:[],ax:[],af:'',rq:'',rs:'',rn:'',zq:'',zb:'',zt:'',za:'',zw:'',zc:'',z1:'',z2:'',n1:'',n2:'',zall:0})}catch{}
+const keep=()=>{try{localStorage.aqar=JSON.stringify(S)}catch{}};
 const ym=()=>Array.from({length:12},(_,i)=>`${S.y}-${p2(i+1)}`);
 const tok=()=>{let a=S.from||S.m+'-01',z=S.to||mend(S.m);if(a>z)[a,z]=[z,a];return rtok(a,z,S.rb||'d')};
 const period=()=>S.per==='m'?[S.m]:S.per==='r'?[tok()]:ym();
@@ -840,8 +839,8 @@ const CAM='<svg class="cam" viewBox="0 0 24 24" width="20" height="20" fill="non
 // الصورة تُقرأ بالذكاء الاصطناعي (self.askAI في cloud.js) وتتحول إلى مسودة SC.items. لا يُحفظ شيء في البيانات قبل ضغط «تسجيل».
 const SK={collect:'تحصيل إيجار أو صيانة شهرية',xfer:'تحويل للمالك',exp:'مصروف',inc:'إيراد آخر',ann:'صيانة سنوية',ac:'اشتراك تكييف'},SO=['collect','xfer','ann','ac','inc','exp'],UK=new Set(['collect','xfer','ann','ac']);
 const SC={items:[],totals:[],ph:[],busy:'',err:'',b:'',m:''};
-try{const j=JSON.parse(localStorage[LK+'aqarScan']||'{}');if(Array.isArray(j.items))Object.assign(SC,{items:j.items,totals:j.totals||[]})}catch{}
-const scKeep=()=>{try{localStorage[LK+'aqarScan']=JSON.stringify({items:SC.items,totals:SC.totals})}catch{}};
+try{const j=JSON.parse(localStorage.aqarScan||'{}');if(Array.isArray(j.items))Object.assign(SC,{items:j.items,totals:j.totals||[]})}catch{}
+const scKeep=()=>{try{localStorage.aqarScan=JSON.stringify({items:SC.items,totals:SC.totals})}catch{}};
 const norm=s=>String(s||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const words=s=>norm(s).split(' ').map(w=>w.replace(/^ال/,'')).filter(w=>w.length>2);
 const alike=(a,b)=>{const B=words(b);return words(a).some(w=>B.includes(w))};
@@ -995,7 +994,7 @@ V.scan={bar:()=>{SC.m||=S.m;SC.b||=S.b;return`<h2 class="ic">${CAM}الإدخا�
 view.addEventListener('change',e=>{const i=e.target.id;if(i==='addu'){const u=e.target.value;e.target.value='';if(u){const o={b:S.b,u,m:S.m};cur={a:'collect',o};A.collect(o)}}else if(i==='sb')SC.b=e.target.value;else if(i==='sm')SC.m=SC.m.slice(0,5)+e.target.value;else if(i==='sy')SC.m=e.target.value+SC.m.slice(4)});
 
 // ---------- الرسم ----------
-// واجهة بديلة (docs/trial/ui2.js) إن وُجدت
+// واجهة بديلة (ui2.js) إن وُجدت
 const UI=self.UI2?.({V,A,S,TABS,RG,REP,h,kd,f0,r3,btn,at,tbl,can,ed,may,conAlerts,rentList,uno,bids,offs,mname,ownS,D,period,soKey,guard,snap,pen,facade,key,madd,get tab(){return tab},get ready(){return ready},redraw:()=>body()})||null;
 function fix(){if(S.b==='office'&&!offs().length)S.b='all';const need=tab==='setup'||tab==='annual'||tab==='rent'||tab==='contracts';if(S.b!=='all'&&S.b!=='office'&&!D.buildings[S.b])S.b='all';if(need&&S.b==='office')S.b='all';if(tab==='setup'&&S.b==='all')S.b=bids()[0]||'all';if(tab==='reports'&&!['result','costs','draws','trust',...FIN].includes(S.rep)&&S.b==='office')S.b='all';if(tab==='annual'&&S.f==='own')S.f='all'}
 function body(){if(!REP[S.rep])S.rep='income';if(ready<5)return;dirty();$('h1').textContent=title();fix();view.innerHTML=V[tab].draw();UI?.body();guard(view);soAll()}
