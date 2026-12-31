@@ -163,3 +163,6 @@ dialog:has(.jtb){width:min(1040px,calc(100vw - 20px))}
 td small.wh{font-size:13px}.lgt{overflow-wrap:anywhere}.rcb{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-top:20px}.rcb p{margin:0 0 6px}
 .stp{margin:0;padding-inline-start:22px;display:grid;gap:8px}
 @media print{.wh,.lgb,.rcb{display:none}}
+
+.bdt td{padding:5px 4px}.bdt .fin td:first-child,.bdt table.fin td:first-child{min-width:130px}.bdt input,.bdt select{min-height:36px;padding:4px 7px;font-size:15px}.bdt .bc{width:66px;padding-inline:5px;border-color:transparent;background:transparent;text-align:right}.bdt .bc:hover,.bdt .bc:focus{border-color:var(--line);background:var(--panel)}.bdt .bc.on{background:var(--sea);font-weight:600}.bdt .bp{width:56px}.bdt .bq{width:150px}.bdt .bp{width:50px}.bdt td:first-child,.bdt th:first-child{position:sticky;inset-inline-start:0;background:var(--bg);z-index:1}.bdt tr.net td:first-child{background:var(--sea)}.bdt .jx{min-height:36px;width:32px}
+@media print{.bdt .jx{display:none}.bdt input,.bdt select{border:0}}
