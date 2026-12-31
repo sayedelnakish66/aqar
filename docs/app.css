@@ -135,3 +135,4 @@ tr.sub>td{padding:6px 18px 22px;background:var(--panel);border-inline-start:3px 
 @media(max-width:700px){tr.sub>td{padding-inline:8px}}@media print{.ax::before{display:none}}
 .ic{display:inline-flex;align-items:center;gap:8px}h2.ic{min-height:44px}.cam{flex:none;color:var(--hot)}
 .ro{cursor:default;text-decoration:none!important}
+.pen{flex:none;vertical-align:-3px;margin-inline-end:5px}.pb{padding:0;width:38px;display:inline-grid;place-items:center}.pb .pen{margin:0}.ed{text-align:center}
