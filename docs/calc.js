@@ -142,7 +142,7 @@ function changeUnit(b,u,old,n,from,id){
 function rowFromUnit(x){
   const m=x.use==='managed';if(!(m&&+x.rent)&&!+x.mnt)return null;
   const r={rent:m?+x.rent||0:0,com:m?+x.com||0:0,wat:m?+x.wat||0:0,mnt:+x.mnt||0,paid:0,out:0,t:x.t||'',o:x.o||''};
-  if(x.part)r.p=1;return r;
+  return r;
 }
 function arrears(){ // كل متبقٍ: إيجار أو صيانة شهرية، وصيانة سنوية مستحقة
   const o=[],t=new Date(),now=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0');
@@ -155,7 +155,6 @@ const lastPay=(b,u,r,ac)=>{const L=ents(r.pays).map(e=>e[1]).filter(p=>(p.k==='a
 // شركاء المكتب ونسبهم من صافي النشاط (كل العمارات والمكتب). الأسماء والنسب في الإعدادات cfg().ptn وليست في الكود
 const ptn=()=>ents(cfg().ptn).map(([k,x])=>({k,n:x.n,p:+x.p||0})).sort((a,b)=>a.k<b.k?-1:1);
 const share=(net,L=ptn())=>L.map(x=>r3((net||0)*x.p/100));
-const parts=s=>String(s||'').split(/[،,]/).map(x=>x.trim().match(/^(.*?)\s*([\d.]+)\s*%?$/)).filter(Boolean).map(x=>[x[1],+x[2]]);
 // القوائم المالية على الأساس النقدي: الإيراد يُثبت عند تحصيله والمصروف في الشهر الذي يخصه
 const D0='1900-01-01';
 const before=m=>{if(!isR(m))return allMonths().filter(x=>x<m);const t=rget(m);return[rtok(D0,dadd(t.a,-1),t.k)]};
