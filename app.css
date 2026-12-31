@@ -155,3 +155,5 @@ dialog:has(.jtb){width:min(1040px,calc(100vw - 20px))}
 @media(max-width:700px){.jrg{grid-template-columns:1fr 1fr}.jrg label:last-child{grid-column:1/-1}.jh,.jt>span:empty{display:none}.jl{grid-template-columns:22px 1fr 1fr 40px;padding:10px 0}.jl select,.jl .jn{grid-column:2/4}.jl .jx{grid-column:4;grid-row:1}.jl [name^=m]{grid-column:2}.jt{grid-template-columns:1fr 1fr;padding:10px 14px}.jt .hot,.jt span{grid-column:2}}
 @media print{.jrh button{display:none}}
 @media(min-width:701px){nav a{padding-inline:8px;font-size:15px}nav{gap:0}}
+#ask{width:min(440px,calc(100vw - 24px));padding:20px;border-top:5px solid var(--hot)}#ask h2{margin:0 0 8px;font-size:20px}#ask p{margin:0 0 16px;overflow-wrap:anywhere}
+#ask .ft{position:static;padding:0}#ask .ft button{flex:1;min-height:46px}#ask .yes{background:var(--hotbg);border-color:var(--hotbg);color:#fff;font-weight:600}

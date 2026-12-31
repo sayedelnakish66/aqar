@@ -120,6 +120,13 @@ const btn=(t,a,o,c='s')=>`<button type="button" class="${c}" ${at(a,o)}>${t}</bu
 const PEN='<svg class="pen" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19z"/><path d="M13.5 7l3.5 3.5"/></svg>';
 const pen=(a,o,t='تعديل')=>`<button type="button" class="s pb" title="${h(t)}" aria-label="${h(t)}" ${at(a,o)}>${PEN}</button>`;
 
+// ---------- تأكيد الحذف ----------
+// نافذة فوق أي نافذة مفتوحة. المؤشر على «لا» حتى لا يحذف Enter بالخطأ
+const askEl=document.body.appendChild(document.createElement('dialog'));askEl.id='ask';askEl.setAttribute('role','alertdialog');
+function ask(q,info,fn,ok='نعم، احذف'){askEl.innerHTML=`<h2>${h(q)}</h2>${info?`<p>${h(info)}</p>`:''}<div class="ft"><button type="button" class="no" autofocus>لا، تراجع</button><button type="button" class="yes">${h(ok)}</button></div>`;
+  askEl.querySelector('.no').onclick=()=>askEl.close();askEl.querySelector('.yes').onclick=()=>{askEl.close();fn()};if(!askEl.open)askEl.showModal();askEl.querySelector('.no').focus()}
+askEl.addEventListener('close',()=>askEl.innerHTML='');self.ask=ask;
+
 // ---------- نافذة الإدخال ----------
 function form(title,body,onSave,o={}){
   dlg.innerHTML=`<form method="dialog"><h2>${h(title)}</h2>${body}<div class="ft"><button class="p" type="submit">${o.ok||'حفظ'}</button>${o.extra||''}<span class="sp"></span><button type="button" ${at('close')}>إغلاق</button></div></form>`;
@@ -127,7 +134,8 @@ function form(title,body,onSave,o={}){
   const val=()=>Object.fromEntries([...F.elements].filter(e=>e.name).map(e=>[e.name,e.type==='checkbox'?e.checked:e.value.trim()]));
   const live=()=>{if(o.live)F.querySelector('.sum').innerHTML=o.live(val())};
   F.oninput=()=>{live();snap()};live();dlg._val=val;dlg._live=live;
-  F.onsubmit=e=>{e.preventDefault();const err=onSave(val());if(typeof err==='string'){toast(err);return}dlg.close()};
+  const go=()=>{const err=onSave(val());if(typeof err==='string'){toast(err);return}dlg.close()};
+  F.onsubmit=e=>{e.preventDefault();const q=o.ask?.(val());q?ask(q[0],q[1],go,q[2]):go()};
   if(!dlg.open)dlg.showModal();
 }
 dlg.addEventListener('close',()=>{cur=null;snap()});
@@ -339,10 +347,10 @@ const A={
   ptn:()=>{const L=ptn(),R=[...L,...Array.from({length:Math.max(2,4-L.length)},()=>({n:'',p:''}))],ks=new Set(L.map(x=>x.k));let j=0;for(const x of R)if(!x.k){do j++;while(ks.has('p'+p2(j)));x.k='p'+p2(j)}
     form('شركاء المكتب',`<p class="mut" style="margin:0">النسبة تُحسب من صافي كل العمارات والمكتب. لحذف شريك امسح اسمه.</p><div class="g" style="grid-template-columns:2fr 1fr">${R.map((x,i)=>inp('n_'+x.k,'الشريك '+(i+1),x.n,{t:'text'})+inp('p_'+x.k,'النسبة %',x.p)).join('')}</div><div class="sum"></div>`,
     v=>{const o={};let t=0,c=0;for(const x of R){const n=v['n_'+x.k],p=np(v['p_'+x.k]);if(!n){if(p&&!ks.has(x.k))return'اكتب اسم الشريك';if(ks.has(x.k)){if(jes().some(j=>j.lines.some(l=>l.k==='p:'+x.k)))return'لا يمكن حذف شريك عليه قيود يومية';o[x.k]=null}continue}if(p<=0)return'اكتب نسبة '+n;o[x.k]={n,p};t+=p;c++}
-      if(c&&r3(t)!==100)return`مجموع النسب ${f0(t)}% ويجب أن يكون 100%`;saveCfg({ptn:o})},{live:v=>`مجموع النسب <b>${kd(R.reduce((s,x)=>s+(v['n_'+x.k]?np(v['p_'+x.k]):0),0))}%</b>`})},
+      if(c&&r3(t)!==100)return`مجموع النسب ${f0(t)}% ويجب أن يكون 100%`;saveCfg({ptn:o})},{ask:v=>{const X=L.filter(x=>!v['n_'+x.k]);return X.length&&['هل تريد حذف الشريك فعلاً؟',X.map(x=>`${x.n} ${f0(x.p)}%`).join('، ')]},live:v=>`مجموع النسب <b>${kd(R.reduce((s,x)=>s+(v['n_'+x.k]?np(v['p_'+x.k]):0),0))}%</b>`})},
   dname:({k})=>{const c=dnames().find(x=>x.k===k)||{n:'',p:''},used=k&&Object.values(D.months).some(d=>ents(d.tx).some(t=>t[1].w===k));
     form(k?'تعديل اسم في المسحوبات':'اسم جديد في المسحوبات',`<div class="g">${inp('n','الاسم',c.n,{t:'text',x:'autofocus'})}${sel('p','يُخصم من نصيب',[['','لم يُحدد بعد'],...ptn().map(x=>[x.k,x.n])],c.p)}</div><p class="mut sm" style="margin:0">اختيار الشريك يسري على كل مسحوبات هذا الاسم، السابقة والجديدة.</p>${k&&!used?ck('del','حذف الاسم',false):''}`,
-    v=>{if(!v.n)return'اكتب الاسم';if([...ptn(),...dnames()].some(x=>x.k!==k&&x.n===v.n))return'هذا الاسم موجود';saveCfg({dn:{[k||'d'+nid()]:v.del?null:{n:v.n,p:v.p}}})})},
+    v=>{if(!v.n)return'اكتب الاسم';if([...ptn(),...dnames()].some(x=>x.k!==k&&x.n===v.n))return'هذا الاسم موجود';saveCfg({dn:{[k||'d'+nid()]:v.del?null:{n:v.n,p:v.p}}})},{ask:v=>v.del&&['هل تريد حذف هذا الاسم فعلاً؟',c.n]})},
   rcat:({k})=>{form('تعديل حساب إيراد',`<div class="g">${inp('n','الاسم',REV[k],{t:'text',x:'autofocus'})}</div><p class="mut sm" style="margin:0">مبالغ هذا الحساب تدخل تلقائياً من ${k==='ann'||k==='ac'?'صفحة الصيانة السنوية':'صفحة تحصيل الإيجار'}، لذلك يُعدّل اسمه فقط ولا يُحذف. ويمكنك دمج حساب آخر فيه.</p>`,
     v=>{if(!v.n)return'اكتب الاسم';if(incInfo().some(x=>x.n===v.n)||AUTO.some(x=>x!==k&&REV[x]===v.n))return'هذا الاسم موجود';saveCfg({rev:{[k]:v.n}})})},
   // قيد يومية يدوي: أي عدد من الأسطر، ولا يُحفظ إلا متوازناً. البيان العام يسري على كل سطر بيانه فارغ
@@ -357,7 +365,8 @@ const A={
     J.addEventListener('input',e=>{const q=e.target.name||'',w=e.target.closest('.jl');if(e.target.value&&/^[mc]\d/.test(q))w.querySelector(`[name^=${q[0]==='m'?'c':'m'}]`).value='';if(w===J.lastElementChild&&e.target.value)jrPut();
       // اختيار الحساب في سطر بلا مبلغ يكمل الفرق تلقائياً
       if(q[0]==='k'&&e.target.value){const M=w.querySelector('[name^=m]'),C=w.querySelector('[name^=c]');if(!M.value&&!C.value){const [a,c]=jrTot(dlg._val()),x=r3(a-c);if(x)(x>0?C:M).value=Math.abs(x)}}});
-    J.addEventListener('click',e=>{const x=e.target.closest('.jx');if(!x)return;x.closest('.jl').remove();while(J.children.length<2)jrPut();[...J.children].forEach((w,i)=>{w.querySelector('.ji').textContent=i+1;w.querySelectorAll('[name]').forEach(f=>f.name=f.name[0]+i)});dlg._live()});
+    J.addEventListener('click',e=>{const x=e.target.closest('.jx');if(!x)return;const w0=x.closest('.jl'),cut=()=>{w0.remove();while(J.children.length<2)jrPut();[...J.children].forEach((w,i)=>{w.querySelector('.ji').textContent=i+1;w.querySelectorAll('[name]').forEach(f=>f.name=f.name[0]+i)});dlg._live()},V=[...w0.querySelectorAll('[name]')].map(f=>f.value);
+      V.some(Boolean)?ask(`هل تريد حذف السطر ${w0.querySelector('.ji').textContent} فعلاً؟`,[V[0]&&acName(V[0]),V[1],V[2]&&'مدين '+V[2],V[3]&&'دائن '+V[3]].filter(Boolean).join(' · '),cut):cut()});
     J.addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target.name)return;e.preventDefault();const F=[...J.querySelectorAll('[name]')];(F[F.indexOf(e.target)+1]||dlg.querySelector('#d_n')).focus()})},
   jrAdd:()=>{jrPut();dlg.querySelector('#jl').lastElementChild.querySelector('select').focus()},
   jrDel:({id})=>{const o=D.meta.journal.e[id];save('meta/journal',{e:{[id]:null}}).then(()=>toast('حُذف القيد',()=>save('meta/journal',{e:{[id]:o}}))).catch(()=>{});dlg.close()},
@@ -385,7 +394,7 @@ const A={
       const put=async c=>{for(const id in by)await save('months/'+id,{tx:Object.fromEntries(by[id].map(i=>[i,{cat:c}]))})};
       (async()=>{if(U.length){toast('جاري نقل الحركات…');await put(v.to)}await save('meta/settings',{[F]:{[k]:{del:true,to:v.to||null}}});
         toast(U.length?`نُقلت ${U.length} حركة إلى «${others.find(c=>c.k===v.to).n}» وحُذف الحساب`:'حُذف الحساب',async()=>{try{await save('meta/settings',{[F]:{[k]:{del:null,to:null}}});await put(k);toast('رجع الحساب كما كان')}catch{}})})().catch(()=>{})},
-    {ok:U.length?'دمج وحذف':'حذف الحساب'})},
+    {ok:U.length?'دمج وحذف':'حذف الحساب',ask:v=>U.length&&!v.to?null:[`هل تريد حذف حساب «${x.n}» فعلاً؟`,v.to?`${U.length?`تنتقل حركاته (${U.length}) إلى`:'يُدمج في'} «${others.find(c=>c.k===v.to).n}».`:'لا توجد عليه حركات.',v.to?'نعم، ادمج واحذف':undefined]})},
   docs:({c,id,u})=>{const isC=c==='contracts',x=isC?D.contracts[id]:D.buildings[id].units[u],L=ents(x.docs).sort((p,q)=>p[0]<q[0]?1:-1),ks=isC?['con','pay','other']:['deed','omnt','lease','tid','other'];
     const old=d=>!isC&&d.w&&(DO.has(d.k)&&!same(d.w,x.o)||DT.has(d.k)&&!same(d.w,x.t));
     form('مرفقات '+(isC?`${x.name} · ${bname(x.b)}`:`${bname(id)} · وحدة ${x.no}`),`${isC?'':`<p class="mut" style="margin:0">المالك: ${h(x.o||'-')}، المستأجر: ${h(x.t||'-')}</p>`}
@@ -689,8 +698,8 @@ options:{bar:()=>'',draw(){const c=cfg(),li=(l,v)=>`<li><span class="mut">${l}</
   <section><header><h2>العمارات</h2></header><p>العمولة والصيانة والإيجار تُعدّل لكل عمارة ولكل وحدة.</p>${btn('العمارات والوحدات','goto',{to:'setup'},'')}</section></div>
   <section><header><h2>حسابات الإيرادات</h2>${btn('حساب جديد','icat',{})}</header><ul class="al">${AUTO.map(k=>`<li><span>${h(REV[k])}<small class="mut" style="display:block">تلقائي من ${k==='ann'||k==='ac'?'الصيانة السنوية':'تحصيل الإيجار'}</small></span>${btn(PEN+'تعديل','rcat',{k})}</li>`).join('')}${incInfo().map(x=>`<li><span${x.off?' class="mut"':''}>${h(x.n)}${x.off?' (مخفي)':''}</span>${btn(PEN+'تعديل','icat',{k:x.k})}</li>`).join('')}</ul><header style="margin-top:26px"><h2>حسابات المصروفات</h2>${btn('حساب جديد','cat',{})}</header><ul class="al">${catInfo().map(x=>`<li><span${x.off?' class="mut"':''}>${h(x.n)}${x.off?' (مخفي)':''}</span>${btn(PEN+'تعديل','cat',{k:x.k})}</li>`).join('')}</ul></section></div>`}},
 };
-A.delMove=({b,m,id})=>{const o=D.months[mkey(b,m)].tx[id];form('حركة خزينة',`<p>${h(o.s)}: ${kd(o.a)}</p><p class="mut">الحذف يلغي الطرفين معاً. للتعديل احذفها وسجلها من جديد.</p>`,()=>{
-  const L=[];for(const [,d] of ents(D.months))for(const [i,t] of ents(d.tx))if(t.ref===o.ref)L.push([d.b,d.m,i,t]);Promise.all(L.map(([x,y,i])=>saveMonth(x,y,{tx:{[i]:null}}))).then(()=>toast('حُذفت الحركة',()=>L.forEach(([x,y,i,t])=>saveMonth(x,y,{tx:{[i]:t}})))).catch(()=>{})},{ok:'حذف الحركة'})};
+A.delMove=({b,m,id})=>{const o=D.months[mkey(b,m)].tx[id];form('حركة خزينة',`<p>${h(o.s)}: ${kd(o.a)}</p><p><b>هل تريد حذف هذه الحركة فعلاً؟</b> الحذف يلغي الطرفين معاً.</p>`,()=>{
+  const L=[];for(const [,d] of ents(D.months))for(const [i,t] of ents(d.tx))if(t.ref===o.ref)L.push([d.b,d.m,i,t]);Promise.all(L.map(([x,y,i])=>saveMonth(x,y,{tx:{[i]:null}}))).then(()=>toast('حُذفت الحركة',()=>L.forEach(([x,y,i,t])=>saveMonth(x,y,{tx:{[i]:t}})))).catch(()=>{})},{ok:'نعم، احذف'})};
 
 // ---------- التقارير: كل تقرير يعيد head و rows و foot، وتُستخدم للعرض والإكسل معاً ----------
 const N='n',foot=(rows,from,first='الإجمالي')=>rows.length?rows[0].map((_,i)=>i===0?first:i<from?'':r3(rows.reduce((s,r)=>s+(+r[i]||0),0))):null;
@@ -990,7 +999,21 @@ function body(){if(!REP[S.rep])S.rep='income';if(ready<5)return;dirty();$('h1').
 function draw(){if(!REP[S.rep]||S.rep==='jr')S.rep='ledger';if(!can(tab))tab=TABS.find(t=>can(t[0]))?.[0]||'none';$('#nav').innerHTML=TABS.filter(t=>can(t[0])).map(([k,t])=>`<a href="#${k}"${k==='reports'?' data-rm aria-haspopup="menu" aria-expanded="false"':''}${k===(tab==='scan'?'rent':tab)?' aria-current="page"':''}>${t}${k==='contracts'&&ready>4&&conAlerts().length?` <b class="bdg" title="مواعيد قريبة">${conAlerts().length}</b>`:''}</a>`).join('');if(ready<5)return;fix();{const x=V[tab].bar();bar.innerHTML=x+(x.includes('class="sp"')?'':'<span class="sp"></span>')+`<div class="xl">${tab==='options'||tab==='none'?'':btn('تنزيل PDF','pPage',{},'')}${btn('تنزيل إكسل','xPage',{},'')}${bids().length?btn('ملف إكسل كامل','xFile',{},''):''}</div>`;guard(bar)}body();snap()}
 function route(){const k=location.hash.slice(1),t0=tab;tab=V[k]?k:'home';if(tab!==t0&&(tab==='journal'||t0==='journal'))S.rq=S.rs=S.rn='';if(!can(tab))tab=TABS.find(t=>can(t[0]))?.[0]||'none';draw();$('#nav [aria-current]')?.scrollIntoView({block:'nearest',inline:'center'});scrollTo(0,0)}
 addEventListener('hashchange',route);
-document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const{a,...o}=t.dataset;if(!may(a,o))return toast('ليس لديك صلاحية لهذا الإجراء');if(['collect','due','tx','draw','icat','rcat','dname','move','moveEd','payEd','instEd','contract','payInst','bld','unit','paste','general','openings','cat'].includes(a)&&!o.ren)cur={a,o};A[a]?.(o)});
+// كل حذف مباشر يمر برسالة تأكيد: [السؤال، التفاصيل، نص الزر]. الإرجاع الفارغ يترك الإجراء يعرض رسالته
+const amt=a=>f0(+a||0)+' '+money(),jn=(...L)=>L.filter(Boolean).join(' · ');
+const CONF={
+  unpay:({b,u,m})=>{if(pays(b,m).some(p=>p.u===u&&p.via==='rent'))return null;const r=row0(b,u,m);return['هل تريد إلغاء هذا التحصيل فعلاً؟',jn(`${bname(b)} وحدة ${uno(b,u)}`,r.t,mname(m),amt(r.paid))+(+r.out?`. يُلغى أيضاً تحويل المالك ${amt(r.out)}`:''),'نعم، ألغِ التحصيل']},
+  delRow:({b,u,m})=>['هل تريد حذف الوحدة من هذا الشهر فعلاً؟',jn(`${bname(b)} وحدة ${uno(b,u)}`,row0(b,u,m)?.t,mname(m))],
+  delPay:({b,u,y,id})=>{const p=D.dues[b+'_'+y].rows[u].pays[id];return['هل تريد حذف هذه الدفعة فعلاً؟',jn(p.k==='ac'?'صيانة تكييف':'صيانة سنوية',`${bname(b)} وحدة ${uno(b,u)}`,amt(p.a),p.d?dn(p.d):mname(p.m))]},
+  delTx:({b,m,id})=>{const t=D.months[mkey(b,m)].tx[id];return[`هل تريد حذف ${isDraw(t)?'هذا السحب':t.k==='inc'?'هذا الإيراد':'هذا المصروف'} فعلاً؟`,jn(isDraw(t)?drawN(t):t.s||(t.k==='exp'?acName('e:'+(t.cat||'other')):acName(iK(t))),amt(t.a),t.d?dn(t.d):mname(m),bname(b))]},
+  jrDel:({id})=>{const j=jes().find(x=>x.id===id);return j&&[`هل تريد حذف القيد رقم ${j.no} فعلاً؟`,jn(j.s,dn(j.d),amt(r3(j.lines.reduce((s,l)=>s+l.dr,0))))]},
+  yopen:()=>{const y=dlg.querySelector('#d_y')?.value,n=ycIds(y).length;return n?[`هل تريد إلغاء إقفال ${y} فعلاً؟`,`تُحذف قيود الإقفال (${n})، وتقدر تعيد الإقفال في أي وقت.`,'نعم، ألغِ الإقفال']:null},
+  instUn:({id,i})=>{const c=D.contracts[id],p=c.inst[i],x=instTx(c,p);return['هل تريد إلغاء سداد هذه الدفعة فعلاً؟',jn(ctName(c),bname(c.b),amt(p.a),p.d&&dn(p.d))+(x?'. يُحذف أيضاً مصروفها المسجل':''),'نعم، ألغِ السداد']},
+  delCon:({id})=>{const c=D.contracts[id];return ents(c.docs).length?null:['هل تريد حذف هذا العقد فعلاً؟',jn(ctName(c),bname(c.b),c.v)+'. المصروفات المسجلة تبقى كما هي']},
+  noteOk:({id,doc})=>['هل تريد حذف هذه الملاحظة فعلاً؟',D.meta[doc]?.items?.[id]?.t||''],
+  scanDel:({id})=>{const x=SC.items.find(q=>q.id===id);return['هل تريد حذف هذا البند من المسودة فعلاً؟',x?jn(x.s||x.no,x.a&&amt(x.a)):'']},
+  scanClear:()=>SC.items.length?['هل تريد إفراغ المسودة فعلاً؟',`عدد البنود التي ستُحذف: ${SC.items.length}`,'نعم، أفرغها']:null};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const{a,...o}=t.dataset;if(!may(a,o))return toast('ليس لديك صلاحية لهذا الإجراء');if(['collect','due','tx','draw','icat','rcat','dname','move','moveEd','payEd','instEd','contract','payInst','bld','unit','paste','general','openings','cat'].includes(a)&&!o.ren)cur={a,o};const z=CONF[a]?.(o);z?ask(z[0],z[1],()=>A[a](o),z[2]):A[a]?.(o)});
 let qt;bar.addEventListener('input',e=>{const k=e.target.dataset.s;if(!['q','zq','rq','rs','rn'].includes(k))return;S[k]=e.target.value.trim();S.zall=0;clearTimeout(qt);qt=setTimeout(body,180)});
 bar.addEventListener('change',e=>{const k=e.target.dataset.s,v=e.target.value;if(!k||['q','zq','rq','rs','rn'].includes(k))return;if(['z1','z2','n1','n2'].includes(k)){S[k]=v;S.zall=0;body();return}if(k[0]==='z')S.zall=0;if(k==='from'||k==='to'){if(!(v>='2000-01-01'&&v<='2099-12-31'))return;S.from=rget(tok()).a;S.to=rget(tok()).z;S[k]=v;keep();body();snap();return}if(k==='mm')S.m=S.y+'-'+v;else if(k==='y'){S.y=+v;S.m=v+S.m.slice(4)}else S[k]=v;keep();draw()});
 const tip=e=>{const t=e.target.closest?.('[data-tip]'),el=$('#tip');if(t&&el)el.textContent=t.dataset.tip};view.addEventListener('pointerover',tip);view.addEventListener('focusin',tip);
