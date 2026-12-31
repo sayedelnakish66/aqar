@@ -152,6 +152,9 @@ function arrears(){ // كل متبقٍ: إيجار أو صيانة شهرية، 
 const dueSum=r=>{let p=0,a=0;for(const [,x] of ents(r.pays))x.k==='ac'?a+=x.a:p+=x.a;return{p:r3(p),a:r3(a),rem:r3(Math.max(0,(+r.due||0)-p)),arem:r3(Math.max(0,(+r.ac||0)-a))}};
 // تاريخ آخر سداد: اليوم إن سُجل، وإلا اسم الشهر الذي سُجلت فيه الدفعة
 const lastPay=(b,u,r,ac)=>{const L=ents(r.pays).map(e=>e[1]).filter(p=>(p.k==='ac')===!!ac&&p.a).map(p=>{const d=payD(b,{...p,u})||'';return[d||mend(p.m),d||mname(p.m)]}).sort((x,y)=>x[0]<y[0]?-1:1);return{t:L.pop()?.[1]||'',more:L.length}};
+// شركاء المكتب ونسبهم من صافي النشاط (كل العمارات والمكتب). الأسماء والنسب في الإعدادات cfg().ptn وليست في الكود
+const ptn=()=>ents(cfg().ptn).map(([k,x])=>({k,n:x.n,p:+x.p||0})).sort((a,b)=>a.k<b.k?-1:1);
+const share=(net,L=ptn())=>L.map(x=>r3((net||0)*x.p/100));
 const parts=s=>String(s||'').split(/[،,]/).map(x=>x.trim().match(/^(.*?)\s*([\d.]+)\s*%?$/)).filter(Boolean).map(x=>[x[1],+x[2]]);
 // القوائم المالية على الأساس النقدي: الإيراد يُثبت عند تحصيله والمصروف في الشهر الذي يخصه
 const D0='1900-01-01';
