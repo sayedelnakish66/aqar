@@ -104,7 +104,7 @@ else{
   });
 }
 // ---------- المستخدمون والصلاحيات (صاحب البرنامج فقط) ----------
-const SEC=[['home','الرئيسية (إجماليات كل العمارات المسموحة)',1],['rent','تحصيل الإيجار'],['annual','الصيانة السنوية'],['money','المصروفات'],['contracts','عقود التكييف والمصاعد والمطافي'],['reports','التقارير',1],['setup','العمارات والوحدات'],['options','الإعدادات']];
+const SEC=[['home','الرئيسية (إجماليات كل العمارات المسموحة)',1],['rent','تحصيل الإيجار'],['annual','الصيانة السنوية'],['money','المصروفات والإيرادات'],['contracts','عقود التكييف والمصاعد والمطافي'],['reports','التقارير',1],['setup','العمارات والوحدات'],['options','الإعدادات']];
 const every=l=>Object.fromEntries(SEC.map(([k,,ro])=>[k,ro&&l==='edit'?'view':l]));
 const ROLE={full:['مدير: كل الصلاحيات',{tabs:every('edit'),x:true,del:true}],acct:['محاسب: يسجل ويعدّل بدون حذف أو إعدادات',{tabs:{...every('edit'),setup:'view',options:'no'},x:true,del:false}],coll:['محصّل: الإيجار والصيانة السنوية فقط',{tabs:{...every('no'),rent:'edit',annual:'edit'},x:false,del:false}],view:['مشاهد: يرى كل شيء ولا يعدّل',{tabs:every('view'),x:true,del:false}],custom:['مخصص',null]};
 // السجل ← صلاحيات. السجل القديم بدون tabs: role فقط

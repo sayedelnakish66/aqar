@@ -13,9 +13,14 @@ const CAT={},CAT0={water:'تنكر الماء',guard:'معاش الحارس',ele
 const QUICK0={water:'b',guard:'b',elec:'b',ac:'b',lift:'b',fire:'b',repair:'b',misc:'bo',stat:'o',sal:'o',rentoff:'o',tel:'o'};
 const cfg=()=>D.meta.settings||{};
 const catInfo=()=>{const c=cfg().cats||{};return[...new Set([...Object.keys(CAT0),...Object.keys(c).filter(k=>c[k])])].map(k=>({k,n:c[k]?.n||CAT0[k]||k,off:!!c[k]?.off,q:c[k]?.q??QUICK0[k]??''}))};
+// حسابات الإيرادات الأخرى (غير التحصيل والصيانة). الحركة بلا حساب تدخل «إيرادات أخرى»
+const INC={},INC0={sale:'عمولة بيع',lease:'عمولة تأجير',inc:'إيرادات أخرى'},incOf=t=>t.cat||'inc';
+const incInfo=()=>{const c=cfg().icats||{};return[...new Set([...Object.keys(INC0),...Object.keys(c).filter(k=>c[k])])].map(k=>({k,n:c[k]?.n||INC0[k]||k,off:!!c[k]?.off}))};
+// المسحوبات: صادر من الخزينة لشخص. w = رقم الشريك أو x لغيره
+const isDraw=t=>t.k==='out'&&(!!t.w||/خارج البرنامج/.test(t.s||''));
 const REV={com:'عمولات التحصيل',mnt:'صيانة شهرية',ann:'صيانة سنوية',ac:'صيانة تكييف',wat:'الماء',inc:'إيرادات أخرى'};
 let memo={},payIdx=null;
-function dirty(){memo={};payIdx=null;for(const c of catInfo())CAT[c.k]=c.n}
+function dirty(){memo={};payIdx=null;for(const c of catInfo())CAT[c.k]=c.n;for(const c of incInfo())INC[c.k]=c.n}
 // دفعات الصيانة السنوية مفهرسة حسب شهر الإثبات
 function pays(b,m){
   if(!payIdx){payIdx={};for(const [,d] of ents(D.dues))for(const [u,r] of ents(d.rows))for(const [id,p] of ents(r.pays))(payIdx[mkey(d.b,p.m)]??=[]).push({u,id,y:d.y,...p})}
@@ -60,7 +65,7 @@ function rowsFor(b,P){
   return o;
 }
 function calcRange(b,tok){
-  const s={com:0,mnt:0,ann:0,ac:0,wat:0,inc:0,exp:0,due:0,paid:0,rem:0,pay:0,out:0,own:0,ownP:0,ownN:0,cashAnn:0,min:0,mout:0,cats:{},cnt:0,ok:0},P=[tok];
+  const s={com:0,mnt:0,ann:0,ac:0,wat:0,inc:0,exp:0,due:0,paid:0,rem:0,pay:0,out:0,own:0,ownP:0,ownN:0,cashAnn:0,min:0,mout:0,cats:{},ics:{},cnt:0,ok:0},P=[tok];
   for(const [,,c] of rowsFor(b,P)){for(const f of['com','mnt','wat','due','paid','rem','pay','out','own'])s[f]+=c[f];s[c.own>0?'ownP':'ownN']+=Math.abs(c.own);if(c.due){s.cnt++;if(!c.rem)s.ok++}}
   pays(b,'');for(const k in payIdx){const p0=payIdx[k][0];if(k!==mkey(b,p0.m))continue;for(const p of payIdx[k]){if(!inP(P,p.m,payD(b,p)))continue;
     s[p.k==='ac'?'ac':'ann']+=p.a;if(p.via!=='rent')s.cashAnn+=p.a;else if(!rowOf(b,p.u,p.m)){s.own-=p.a;s.pay-=p.a;s.ownN+=p.a}}}
@@ -69,7 +74,7 @@ function calcRange(b,tok){
 }
 function addTx(s,t){const a=+t.a||0;
   if(t.k==='exp'){s.exp+=a;s.cats[t.cat||'other']=(s.cats[t.cat||'other']||0)+a}
-  else if(t.k==='inc')s.inc+=a;else if(t.k==='in')s.min+=a;else if(t.k==='out')s.mout+=a}
+  else if(t.k==='inc'){s.inc+=a;s.ics[incOf(t)]=(s.ics[incOf(t)]||0)+a}else if(t.k==='in')s.min+=a;else if(t.k==='out')s.mout+=a}
 function total(s){
   s.rev=s.com+s.mnt+s.ann+s.ac+s.wat+s.inc;s.net=s.rev-s.exp;
   s.cash=s.paid+s.cashAnn+s.inc+s.min-s.exp-s.out-s.mout;
@@ -78,7 +83,7 @@ function total(s){
 }
 function calcMonth(b,m){
   const k=mkey(b,m);if(memo[k])return memo[k];if(isR(m))return memo[k]=calcRange(b,m);
-  const d=D.months[k]||{},s={com:0,mnt:0,ann:0,ac:0,wat:0,inc:0,exp:0,due:0,paid:0,rem:0,pay:0,out:0,own:0,ownP:0,ownN:0,cashAnn:0,min:0,mout:0,cats:{},cnt:0,ok:0};
+  const d=D.months[k]||{},s={com:0,mnt:0,ann:0,ac:0,wat:0,inc:0,exp:0,due:0,paid:0,rem:0,pay:0,out:0,own:0,ownP:0,ownN:0,cashAnn:0,min:0,mout:0,cats:{},ics:{},cnt:0,ok:0};
   for(const [u,r] of ents(d.rows)){const c=calcRow(r,b,u,m);for(const f of['com','mnt','wat','due','paid','rem','pay','out','own'])s[f]+=c[f];s[c.own>0?'ownP':'ownN']+=Math.abs(c.own);if(c.due){s.cnt++;if(!c.rem)s.ok++}}
   for(const p of pays(b,m)){s[p.k==='ac'?'ac':'ann']+=p.a;if(p.via!=='rent')s.cashAnn+=p.a;
     else if(!d.rows?.[p.u]){s.own-=p.a;s.pay-=p.a;s.ownN+=p.a}}
@@ -86,8 +91,8 @@ function calcMonth(b,m){
   return memo[k]=total(s);
 }
 function sum(bs,ms){
-  const t={cats:{}};
-  for(const b of bs)for(const m of ms){const c=calcMonth(b,m);for(const f in c)if(f==='cats')for(const k in c.cats)t.cats[k]=r3((t.cats[k]||0)+c.cats[k]);else t[f]=r3((t[f]||0)+c[f])}
+  const t={cats:{},ics:{}};
+  for(const b of bs)for(const m of ms){const c=calcMonth(b,m);for(const f in c)if(f==='cats'||f==='ics')for(const k in c[f])t[f][k]=r3((t[f][k]||0)+c[f][k]);else t[f]=r3((t[f]||0)+c[f])}
   return t;
 }
 const allMonths=()=>{const s=new Set();for(const [,d] of ents(D.months))s.add(d.m);for(const [,d] of ents(D.dues))for(const [,r] of ents(d.rows))for(const [,p] of ents(r.pays))s.add(p.m);return[...s].sort()};
