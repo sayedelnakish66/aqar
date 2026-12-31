@@ -193,3 +193,4 @@ tfoot .hot,tfoot .mut,tr.tot .hot,tr.tot .mut,tr.net .hot,tr.net .mut{color:inhe
 .two.wide{grid-template-columns:minmax(0,1fr)}@media(min-width:1280px){.two.wide{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}}
 .bdt table.fin td:first-child{min-width:128px}@media(min-width:701px){.scroll>table td[data-l="البند"]{min-width:140px}}
 .bdt table.fin>thead>tr>th:first-child{background:var(--th)}
+.vpv{width:100%;aspect-ratio:595/420;border:1px solid var(--grid);border-radius:8px;background:#fff;display:block}.vst{border:1px solid var(--line);border-radius:10px;padding:0 14px}.vst summary{cursor:pointer;font-weight:700;padding:11px 0;color:var(--hd)}.vst[open]{padding-bottom:14px}.vst .g{margin-bottom:10px}input[type=color]{padding:4px;height:44px}

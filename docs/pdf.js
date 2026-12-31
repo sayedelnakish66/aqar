@@ -69,19 +69,32 @@ async function build(P,draw){
   const N=3+P.length*3,x0=pos;w(`xref\n0 ${N}\n0000000000 65535 f \n`+Array.from({length:N-1},(_,i)=>String(off[i+1]).padStart(10,'0')+' 00000 n \n').join('')+`trailer<</Size ${N}/Root 1 0 R>>\nstartxref\n${x0}\n%%EOF`);
   cv.width=cv.height=1;return new Blob(out,{type:'application/pdf'});
 }
-// ---------- سند قبض أو صرف: نصف صفحة A4 عرضية (A5) ----------
-function voucher(v,x){const W=595,H=420,X=24,R=W-X,ink='#13242e',hd='#1f5c99',ln='#8ea9c1',mut='#4d626d';cv.width=Math.round(W*K);cv.height=Math.round(H*K);g.setTransform(K,0,0,K,0,0);g.fillStyle='#fff';g.fillRect(0,0,W,H);g.textBaseline='middle';
-  const T=(t,px,y,s,b,al='right',c=ink,dir='rtl',max=0)=>{t=String(t??'');font(s,b);if(max)while(g.measureText(t).width>max&&s>6){s-=.5;font(s,b)}g.fillStyle=c;g.textAlign=al;g.direction=dir;g.fillText(t,px,y);return g.measureText(t).width},box=(a,b,w,h,r=0,f='')=>{g.beginPath();g.roundRect(a,b,w,h,r);if(f){g.fillStyle=f;g.fill()}g.strokeStyle=ln;g.lineWidth=.9;g.stroke()};
-  box(12,12,W-24,H-24,8);T(x.company,R,38,19,1,'right',hd);if(x.phone)T(x.phone,X,38,11,0,'left',mut,'ltr');
-  // الرقم والعنوان والمبلغ
-  box(X,58,W-2*X,58,6,'#eef5fb');g.beginPath();for(const p of[X+135,R-135]){g.moveTo(p,58);g.lineTo(p,116)}g.stroke();
-  T('رقم السند',R-67,74,10,0,'center',mut);T(v.no,R-67,96,16,1,'center','#c00000','ltr',125);T(v.kind,W/2,80,20,1,'center',hd);T(v.en,W/2,102,10.5,0,'center',mut,'ltr');
-  const d=Math.floor(Math.round(v.a*1000)/1000),f=Math.round((v.a-d)*1000);T('دينار',X+90,74,10,0,'center',mut);T('فلس',X+28,74,10,0,'center',mut);T(d.toLocaleString('en-US'),X+90,96,17,1,'center',ink,'ltr',78);T(String(f).padStart(3,'0'),X+28,96,15,1,'center',ink,'ltr');
-  let y=142;const row=(a,t,en,o={})=>{const w=T(a,R-4,y,11.5,0,'right',mut),e=T(en,X+4,y,9,0,'left',mut,'ltr'),r=R-12-w,l=X+12+e;g.setLineDash([1.5,2]);g.strokeStyle=ln;g.lineWidth=.8;g.beginPath();g.moveTo(l,y+9);g.lineTo(r,y+9);g.stroke();g.setLineDash([]);font(13,1);const L=wrap(String(t||''),r-l-6);if(o.two&&L.length>1){T(L[0],r-3,y,13,1);y+=24;g.setLineDash([1.5,2]);g.beginPath();g.moveTo(X+4,y+9);g.lineTo(R-4,y+9);g.stroke();g.setLineDash([]);T(L.slice(1).join(' '),R-6,y,13,1,'right',ink,'rtl',W-2*X-14)}else T(t,r-3,y,13,1,'right',ink,'rtl',r-l-6);y+=28};
-  row('التاريخ:',v.day,'Date');row(v.k==='r'?'استلمنا من السيد / السادة:':'صرفنا للسيد / السادة:',v.who,v.k==='r'?'Received From':'Paid To');row('مبلغاً وقدره:',v.words,'The Sum of',{two:1});
-  row('طريقة الدفع:',[v.wayN,v.chq&&'رقم '+v.chq,v.bank&&'بنك '+v.bank.replace(/^بنك /,'')].filter(Boolean).join(' - '),'Payment Method');row('وذلك عن:',v.s,'For Being',{two:1});
-  const s=(t,c)=>{T(t,c,H-72,11.5,1,'center',ink);g.setLineDash([2,2]);g.strokeStyle=mut;g.beginPath();g.moveTo(c-80,H-38);g.lineTo(c+80,H-38);g.stroke();g.setLineDash([])};s('المحاسب',R-110);s('المستلم',X+110);if(x.foot)T(x.foot,W/2,H-22,8.5,0,'center',mut,'rtl',W-60);
-  if(v.stN){g.save();g.translate(W/2,H/2+30);g.rotate(-.35);g.globalAlpha=.16;T(v.stN,0,0,96,1,'center','#c00000');g.restore()}}
+// ---------- سند قبض أو صرف: A5 عرضية، بتقسيم السند اليدوي للمكتب ----------
+// شعار المكتب مرسوم متجهاً: مربع 765×290
+function house(a,b,w,c){const z=w/765;g.save();g.translate(a,b);g.scale(z,z);g.translate(-161,-95);g.fillStyle=g.strokeStyle=c;g.lineJoin='miter';const P=(L,f)=>{g.beginPath();L.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));if(f)g.closePath();f?g.fill():g.stroke()};
+  P([[362,101],[772,229],[625,266],[660,331],[541,331]],1);P([[645,279],[803,235],[684,331],[667,320]],1);g.lineWidth=9;P([[350,99],[536,349],[686,349],[818,240]]);g.lineWidth=12;P([[345,127],[200,300]]);P([[165,340],[210,285],[210,340]],1);g.lineWidth=9;P([[822,247],[903,352]]);P([[884,360],[912,360],[893,336]],1);
+  for(const [x,y,s] of[[315,258,78],[790,312,48]]){const q=(s-4)/2;for(const i of[0,1])for(const j of[0,1])g.fillRect(x+i*(q+4),y+j*(q+4),q,q)}g.lineWidth=6;P([[161,376],[926,376]]);g.restore()}
+function voucher(v,x){const W=595,H=420,c=x.col,ink='#16203a',t=x.t,r=v.k==='r',L=30,R=W-30,FE='"Times New Roman",Times,serif';cv.width=Math.round(W*K);cv.height=Math.round(H*K);g.setTransform(K,0,0,K,0,0);g.fillStyle='#fff';g.fillRect(0,0,W,H);g.textBaseline='middle';
+  const T=(s,px,y,z,b,al='right',f=ink,dir='rtl',max=0,fam='')=>{s=String(s??'');const F=()=>{font(z,b);if(fam)g.font=`${b?700:400} ${z}px ${fam}`};F();while(max&&z>6&&g.measureText(s).width>max){z-=.5;F()}g.fillStyle=f;g.textAlign=al;g.direction=dir;g.fillText(s,px,y);return g.measureText(s).width};
+  const box=(a,b,w,h,q,lw,f)=>{g.beginPath();g.roundRect(a,b,w,h,q);if(f){g.fillStyle=f;g.fill()}if(lw){g.strokeStyle=c;g.lineWidth=lw;g.stroke()}},dots=(a,b,y)=>{if(b-a<4)return;g.save();g.strokeStyle=c;g.lineWidth=1;g.setLineDash([.1,2.8]);g.lineCap='round';g.beginPath();g.moveTo(a,y+8);g.lineTo(b,y+8);g.stroke();g.restore()};
+  // الرأس
+  const side=x.logo?178:255;T(t.ca,R,50,19,1,'right',c,'rtl',side);T(t.ce,L,50,15,1,'left',c,'ltr',side,FE);g.fillStyle=c;g.fillRect(R-side,66,side,1);g.fillRect(L,66,side,1);
+  if(x.logo){if(x.img){const z=Math.min(132/x.img.width,68/x.img.height);g.drawImage(x.img,W/2-x.img.width*z/2,46-x.img.height*z/2,x.img.width*z,x.img.height*z)}else house(W/2-70,20,140,c)}
+  // الإطار المزدوج، ثم الخانات الثلاث فوق خطه العلوي
+  box(14,118,W-28,290,13,1.6);box(19,123,W-38,280,9,1);
+  box(L,94,138,52,8,0,'#fff');g.save();g.beginPath();g.roundRect(L,94,138,52,8);g.clip();g.fillStyle=c;g.fillRect(L,94,138,20);g.restore();box(L,94,138,52,8,1.3);g.lineWidth=1;g.strokeStyle='#fff';g.beginPath();g.moveTo(L+84,94);g.lineTo(L+84,114);g.stroke();g.strokeStyle=c;g.beginPath();g.moveTo(L+84,114);g.lineTo(L+84,146);g.stroke();
+  T('دينار',L+78,104.500,11,1,'right','#fff');T('K.D.',L+8,104.500,10,1,'left','#fff','ltr');T('فلس',L+133,104.500,10.500,1,'right','#fff');T('Fils',L+89,104.500,9.500,1,'left','#fff','ltr');
+  const n=Math.round(v.a*1000),d=Math.floor(n/1000),f=n%1000;T(d.toLocaleString('en-US'),L+42,131,16,1,'center',ink,'ltr',76);T(f?String(f).padStart(3,'0'):'—',L+111,131,14,1,'center',ink,'ltr');
+  box(W/2-82,91,164,58,9,1.5,'#fff');box(W/2-78,95,156,50,6,.9);T(r?t.tr:t.tp,W/2,109.500,19,1,'center',c,'rtl',146);T(r?t.tre:t.tpe,W/2,132,12.500,1,'center',c,'ltr',146);
+  box(R-138,94,138,52,8,1.3,'#fff');T('No.',R-129,121,12,1,'left',c,'ltr');T(v.no,R-54,121,19,1,'center','#c8102e','ltr',98);
+  // سطر: تسمية عربية يميناً، إنجليزية يساراً، والقيمة بينهما
+  const row=(a,b,y,ar,en,val,al='center')=>{const w=ar?T(ar+' :',b,y,12.500,1,'right',c):0,e=en?T(en+' :',a,y,10.500,1,'left',c,'ltr'):0,p=a+e+(e?5:0),q=b-w-(w?5:0);dots(p,q,y);if(val)T(val,al==='center'?(p+q)/2:q-3,y-1,13.500,1,al,ink,'rtl',q-p-6);return[p,q]};
+  row(R-190,R,172,'التاريخ','Date',v.day);row(L,R,199,r?t.wr:t.wp,r?t.wre:t.wpe,v.who);row(L,R,226,t.am,t.ame,v.words);row(W/2-8,R,253,t.ch,t.che,[v.wayN,v.chq].filter(Boolean).join(' - '));row(L,W/2-20,253,t.bk,t.bke,v.bank);
+  font(12.500,1);const wa=g.measureText(t.be+' :').width;font(10.500,1);const we=g.measureText(t.bee+' :').width;font(13.500,1);const M=[];for(const q of String(v.s||'').split(' ')){const i=Math.max(0,M.length-1),lim=i?R-L-10:R-L-wa-we-20,s=M.length?M[i]+' '+q:q;if(M.length&&g.measureText(s).width>lim&&M.length<2)M.push(q);else M[i]=s}
+  row(L,R,280,t.be,t.bee,M[0]||'',M[1]?'right':'center');dots(L,R,307);if(M[1])T(M[1],R-3,306,13.500,1,'right',ink,'rtl',R-L-8);
+  [[t.s1,t.s1e,R-75],[t.s2,t.s2e,W/2],[t.s3,t.s3e,L+75]].forEach(([a,b,q])=>{if(!a&&!b)return;T(a,q,336,12.500,1,'center',c,'rtl',150);T(b,q,351,10,1,'center',c,'ltr',150);dots(q-62,q+62,381)});
+  if(v.stN){g.save();g.translate(W/2,265);g.rotate(-.3);g.globalAlpha=.17;T(v.stN,0,0,100,1,'center','#c8102e');g.restore()}}
+const preview=(v,x)=>{voucher(v,x);const u=cv.toDataURL('image/png');cv.width=cv.height=1;return u};
 const vouchers=(L,x)=>build(L.map(()=>({w:595,h:420})),i=>voucher(L[i],x));
-return{make,vouchers};
+return{make,vouchers,preview};
 })();
