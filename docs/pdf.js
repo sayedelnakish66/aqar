@@ -1,8 +1,8 @@
-// ملف PDF مباشر من نفس مصنف الإكسل: كل ورقة تُرسم بدرجات الرمادي على A4 فتطبع واضحة على طابعة أبيض وأسود.
-// المتصفح هو من يرسم الحروف العربية على canvas، ثم تُحفظ الصفحة صورة رمادية بدون فقد داخل ملف PDF.
+// ملف PDF مباشر من نفس مصنف الإكسل: كل ورقة تُرسم على A4 بنفس ألوان النظام، وتباينها يبقى واضحاً على طابعة أبيض وأسود.
+// المتصفح هو من يرسم الحروف العربية على canvas، ثم تُحفظ الصفحة صورة بدون فقد داخل ملف PDF.
 const PDFX=(()=>{
-const DPI=200,K=DPI/72,M=24,FOOT=20,FF='ArialAr,Arial,"Segoe UI",Tahoma,"Noto Sans Arabic",sans-serif',LH=1.36;
-const lum=a=>{const n=parseInt((a||'FFFFFFFF').slice(-6),16);return Math.round(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))};
+const DPI=200,K=DPI/72,M=24,FOOT=20,FF='Arial,"Segoe UI",Tahoma,"Noto Sans Arabic",sans-serif',LH=1.36;
+const css=(a,d)=>'#'+(a||d).slice(-6).toLowerCase();
 const cv=document.createElement('canvas'),g=cv.getContext('2d',{willReadFrequently:true});
 const font=(s,b)=>{g.font=`${b?700:400} ${s}px ${FF}`};
 function text(v){if(v&&typeof v==='object'&&!(v instanceof Date))v=v.text??v.result??(v.formula?0:'');
@@ -29,7 +29,7 @@ function layout(ws,sh=1){
       const big=Math.max(0,...t.split(/[ \n]/).map(q=>g.measureText(q).width),num?g.measureText(t).width:0);if(big>w-2*pad&&big){sz*=(w-2*pad)/big;font(sz,b)}
       const L=t?num?[t]:wrap(t,w-2*pad+.5):[];if(!z||z[0]===r)h=Math.max(h,L.length*sz*LH+4*s);
       const E=k.border||{},ed=z?ws.getRow(r).getCell(c2).border||{}:E;
-      cells.push({x:x[c2],w,L,sz,b,num,al:k.alignment?.horizontal||'right',f:k.fill?.fgColor?lum(k.fill.fgColor.argb):255,rs:z?z[0]-r:0,pad,bd:[E.top?.style,E.bottom?.style,ed.left?.style,E.right?.style]})}
+      cells.push({x:x[c2],w,L,sz,b,num,al:k.alignment?.horizontal||'right',f:css(k.fill?.fgColor?.argb,'ffffff'),fc:css(k.font?.color?.argb,'000000'),rs:z?z[0]-r:0,pad,bd:[E.top,E.bottom,ed.left,E.right]})}
     rows.push({h,cells})}
   const t=/^(\d+):(\d+)$/.exec(ws.pageSetup.printTitlesRow||'');
   const tall=rows.reduce((a,r)=>a+r.h,0),room=(land?595:842)-2*M-FOOT-1;if(one&&tall>room&&sh>.4)return layout(ws,sh*Math.min(.99,room/tall));
@@ -47,19 +47,18 @@ function paginate(S){
 function paint(p,i,n,x){
   const W=p.land?842:595,H=p.land?595:842;cv.width=Math.round(W*K);cv.height=Math.round(H*K);g.setTransform(K,0,0,K,0,0);g.fillStyle='#fff';g.fillRect(0,0,W,H);g.textBaseline='middle';
   const at=(q,y,r)=>{let h=r.h;for(let j=1;j<=q.rs;j++){const o=p.ops.find(o=>Math.abs(o[0]-(y+h))<.01);if(!o)break;h+=o[1].h}return h};
-  for(const [y,r] of p.ops)for(const c of r.cells){const h=at(c,y,r);if(c.f<255){g.fillStyle=`rgb(${c.f},${c.f},${c.f})`;g.fillRect(M+c.x,y,c.w,h)}}
+  for(const [y,r] of p.ops)for(const c of r.cells){const h=at(c,y,r);if(c.f!=='#ffffff'){g.fillStyle=c.f;g.fillRect(M+c.x,y,c.w,h)}}
   g.fillStyle=g.strokeStyle='#000';
-  for(const [y,r] of p.ops)for(const c of r.cells){const h=at(c,y,r),X=M+c.x,ln=(st,a,b,d,e)=>{if(!st)return;g.lineWidth=st==='medium'?1.3:.5;g.beginPath();g.moveTo(a,b);g.lineTo(d,e);g.stroke()};
+  for(const [y,r] of p.ops)for(const c of r.cells){const h=at(c,y,r),X=M+c.x,ln=(st,a,b,d,e)=>{if(!st?.style)return;g.strokeStyle=css(st.color?.argb,'000000');g.lineWidth=st.style==='medium'?1.2:.6;g.beginPath();g.moveTo(a,b);g.lineTo(d,e);g.stroke()};
     ln(c.bd[0],X,y,X+c.w,y);ln(c.bd[1],X,y+h,X+c.w,y+h);ln(c.bd[2],X,y,X,y+h);ln(c.bd[3],X+c.w,y,X+c.w,y+h);
-    if(!c.L.length)continue;font(c.sz,c.b);g.direction=c.num?'ltr':'rtl';g.textAlign=c.al==='center'?'center':'right';const tx=c.al==='center'?X+c.w/2:X+c.w-c.pad,l=c.sz*LH;
+    if(!c.L.length)continue;font(c.sz,c.b);g.fillStyle=c.fc;g.direction=c.num?'ltr':'rtl';g.textAlign=c.al==='center'?'center':'right';const tx=c.al==='center'?X+c.w/2:X+c.w-c.pad,l=c.sz*LH;
     c.L.forEach((t,j)=>g.fillText(t,tx,y+h/2+(j-(c.L.length-1)/2)*l))}
-  font(8.5,0);g.direction='rtl';const fy=H-M+4;g.textAlign='right';g.fillText(x.company,W-M,fy);g.textAlign='center';g.fillText(`صفحة ${i+1} من ${n}`,W/2,fy);g.textAlign='left';g.fillText('تاريخ الطباعة '+x.date,M,fy);
+  g.fillStyle='#4d626d';font(8.5,0);g.direction='rtl';const fy=H-M+4;g.textAlign='right';g.fillText(x.company,W-M,fy);g.textAlign='center';g.fillText(`صفحة ${i+1} من ${n}`,W/2,fy);g.textAlign='left';g.fillText('تاريخ الطباعة '+x.date,M,fy);
 }
 async function pack(){const w=cv.width,h=cv.height,d=g.getImageData(0,0,w,h).data;
-  if(self.CompressionStream){const a=new Uint8Array(w*h);for(let i=0;i<a.length;i++)a[i]=d[i*4];return{w,h,cs:'DeviceGray',f:'FlateDecode',b:new Uint8Array(await new Response(new Blob([a]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer())}}
+  if(self.CompressionStream){const a=new Uint8Array(w*h*3);for(let i=0,j=0;j<a.length;i+=4){a[j++]=d[i];a[j++]=d[i+1];a[j++]=d[i+2]}return{w,h,cs:'DeviceRGB',f:'FlateDecode',b:new Uint8Array(await new Response(new Blob([a]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer())}}
   const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',.9));return{w,h,cs:'DeviceRGB',f:'DCTDecode',b:new Uint8Array(await b.arrayBuffer())}}
 async function make(wb,x){
-  await Promise.all([400,700].map(w=>document.fonts?.load(`${w} 20px ArialAr`,'أبجد').catch(()=>{})));
   const P=paginate(wb.worksheets.map(s=>layout(s)).filter(Boolean)),te=new TextEncoder(),out=[],off=[];let pos=0;const w=b=>{if(typeof b==='string')b=te.encode(b);out.push(b);pos+=b.length},obj=(n,...b)=>{off[n]=pos;w(n+' 0 obj\n');b.forEach(w);w('\nendobj\n')};
   w('%PDF-1.4\n%\u00e2\u00e3\n');obj(1,'<</Type/Catalog/Pages 2 0 R/ViewerPreferences<</Direction/R2L>>>>');obj(2,`<</Type/Pages/Count ${P.length}/Kids[${P.map((_,i)=>`${3+i*3} 0 R`).join(' ')}]>>`);
   for(const [i,p] of P.entries()){paint(p,i,P.length,x);const m=await pack(),n=3+i*3,W=p.land?842:595,H=p.land?595:842,c=`q ${W} 0 0 ${H} 0 0 cm /I Do Q`;

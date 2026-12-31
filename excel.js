@@ -2,7 +2,9 @@
 // x = سياق التصدير من app.js: P الفترة، lab اسمها، uno رقم الوحدة، USE و CAT الأسماء.
 const XLS=(()=>{
 // رمادي فاتح ونص أسود: الملفات تُطبع على طابعة أبيض وأسود، والتمييز بالخط العريض والإطار لا باللون
-const C={title:'FFDDEBF7',bar:'FF9DC3E6',head:'FFBDD7EE',light:'FFD6E6F4',band:'FFF1F6FB',white:'FFFFFFFF',grey:'FFDEDEDE',sec:'FFD9D9D9'},F='Arial';
+const C={title:'FFFFFFFF',bar:'FF2E75B6',net:'FF1F5C99',head:'FF9DC3E6',light:'FF9DC3E6',band:'FFEEF5FB',white:'FFFFFFFF',grey:'FFDEDEDE',sec:'FFDDE3E8',ink:'FF13242E',hd:'FF1F5C99'},F='Arial';
+// حروف Arial العربية أصغر من أرقامه: تُكبّر لتتساوى معها، مثل الشاشة
+const arS=(v,s)=>typeof v==='string'&&/[\u0600-\u06FF]/.test(v)?Math.round(s*2.24)/2:s;
 const MO=[...MN];
 let lib;
 const load=()=>lib??=(self.ExcelJS?Promise.resolve(self.ExcelJS):new Promise((ok,no)=>{const s=document.createElement('script'),me=document.querySelector('script[src*="calc.js"]')?.src||location.href;s.src=new URL('vendor/exceljs.min.js',me);s.onload=()=>ok(self.ExcelJS);s.onerror=()=>{lib=null;no(Error('exceljs'))};document.head.append(s)}));
@@ -13,7 +15,10 @@ const nf=v=>Number.isInteger(r3(v))?'#,##0':'#,##0.00#';
 const q=n=>`'${n.replace(/'/g,"''")}'`;
 const f=(formula,result)=>({formula,result});
 const make=(E,x)=>{const wb=new E.Workbook();wb.creator=x.company;wb.views=[{rightToLeft:true}];return wb};
-const out=async wb=>{if(!wb.worksheets.length)return null;const d=await wb.xlsx.writeBuffer();d.wb=wb;return d}; // wb يستخدمه pdf.js
+// ارتفاع الصف يكفي النص الملفوف
+function fitRows(ws){const mg={};for(const a of ws.model.merges||[]){const m=a.match(/([A-Z]+)(\d+):([A-Z]+)(\d+)/),n=t=>[...t].reduce((q,c)=>q*26+c.charCodeAt(0)-64,0);mg[m[1]+m[2]]=n(m[3])}
+  ws.eachRow(R=>{let h=0;R.eachCell((k,c)=>{if(k.isMerged&&k.master!==k)return;const t=k.value;if(typeof t!=='string'||!t)return;let w=0;for(let i=c;i<=(mg[k.address]||c);i++)w+=(ws.getColumn(i).width||9)*5.25+3.75;const s=k.font?.size||11,L=t.split('\n').reduce((q,p)=>q+Math.max(1,Math.ceil(p.length*s*(k.font?.bold?.5:.46)/(w-8))),0);if(L>1)h=Math.max(h,L*s*1.3+6)});if(h>(R.height||17))R.height=Math.min(400,h)})}
+const out=async wb=>{if(!wb.worksheets.length)return null;wb.worksheets.forEach(fitRows);const d=await wb.xlsx.writeBuffer();d.wb=wb;return d}; // wb يستخدمه pdf.js
 
 // خلية: v قيمة أو معادلة، o: fill, b, sz, al, edge
 function put(ws,r,c,v,o={}){
@@ -22,7 +27,7 @@ function put(ws,r,c,v,o={}){
   else{const n=v&&v.formula?v.result:v;if(typeof n==='number')k.numFmt=nf(n)}
   if(val!==''&&val!=null)k.value=val;
   if(o.fill)k.fill={type:'pattern',pattern:'solid',fgColor:{argb:o.fill}};
-  k.font={name:F,size:o.sz||12,bold:!!(o.b||o.red),color:{argb:o.red?'FFC00000':'FF000000'}};
+  const dk=o.fill===C.bar||o.fill===C.net;k.font={name:F,size:arS(v&&v.formula?v.result:v,o.sz||12),bold:!!(o.b||o.red),color:{argb:dk?'FFFFFFFF':o.fc||(o.red?'FFC00000':C.ink)}};
   k.alignment={horizontal:o.al||'center',vertical:'middle',...(o.al==='right'?{indent:1}:{}),wrapText:o.wrap!==false,readingOrder:'rtl'};
   const t={style:'thin',color:{argb:'FF8EA9C1'}},m={style:'medium',color:{argb:'FF1F3864'}};k.border={top:o.top?m:t,bottom:o.bot?m:t,left:o.edge==='R'?m:t,right:o.edge==='L'?m:t};
   return k;
@@ -33,7 +38,7 @@ function addSheet(wb,name,o){
 }
 const edge=(i,n)=>i===1?'L':i===n?'R':'';
 function band(ws,r,n,v,o){ws.mergeCells(r,1,r,n);for(let i=1;i<=n;i++)put(ws,r,i,i===1?v:'',{...o,edge:edge(i,n)});ws.getRow(r).height=o.h}
-const top=(ws,n,t,sz=22)=>band(ws,1,n,t,{fill:C.title,sz,b:1,h:46,top:1,bot:1});
+const top=(ws,n,t,sz=22)=>band(ws,1,n,t,{fc:C.hd,fill:C.title,sz,b:1,h:46,top:1,bot:1});
 function headRow(ws,r,H,o={}){H.forEach((t,i)=>put(ws,r,i+1,t,{fill:C.head,b:1,sz:12,edge:edge(i+1,H.length),bot:1,...o}));ws.getRow(r).height=o.h||47}
 const zebra=i=>i%2?C.band:C.white;
 const sumf=(c,a,z,res)=>z<a?0:f(`SUM(${L(c)}${a}:${L(c)}${z})`,r3(res));
@@ -56,7 +61,7 @@ function month(wb,x,b,m,list,name){
   const lines=r=>Math.max(1,...['t','o','n'].map(k=>Math.ceil(((r[k]||'').length+.4*((r[k]||'').match(/[A-Z]/g)||[]).length)/(wd(k)*(k==='n'?1.05:.95))))),two=R.map(lines),W=cols.reduce((a,c)=>a+c[2]*5.25+3.75,0),fixed=48+40+34+(rev.length>1?28:0),need=fixed+two.reduce((a,l)=>a+(l>1?6+15*l:22),0);
   const land=Math.min(799/W,528/need)>=Math.min(552/W,775/need),room=(land?W*528/799:W*775/552)*.97,add=Math.max(0,Math.min(9,(room-need)/R.length));
   const ws=addSheet(wb,name,{land,freeze:2});ws.pageSetup.fitToHeight=1;ws.columns=cols.map(c=>({width:c[2]}));
-  band(ws,1,n,`تحصيل إيجار ${bname(b)}  -  ${mname(m)}`,{fill:C.title,sz:22,b:1,h:48});for(let c=1;c<=n;c++)line1(ws.getCell(1,c),c,n,{top:1,bot:1});
+  band(ws,1,n,`تحصيل إيجار ${bname(b)}  -  ${mname(m)}`,{fc:C.hd,fill:C.title,sz:22,b:1,h:48});for(let c=1;c<=n;c++)line1(ws.getCell(1,c),c,n,{top:1,bot:1});
   cols.forEach((c,i)=>line1(put(ws,2,i+1,c[1],{fill:Q.head,b:1,sz:13}),i+1,n,{bot:1}));ws.getRow(2).height=40;
   const T={};R.forEach((w,i)=>{const r=3+i,g=k=>L(at[k])+r;
     cols.forEach(([k,,,num],c)=>{let v=w[k];if(num){T[k]=r3((T[k]||0)+(+v||0));if(k==='due'&&prev&&r3(w.cur+w.prev)===w.due)v=f(`${g('cur')}+${g('prev')}`,w.due);else if(k==='rem'&&r3(w.due-w.paid)===w.rem)v=f(`${g('due')}-${g('paid')}`,w.rem);else v=v||''}
@@ -88,7 +93,7 @@ function ledger(wb,name,title,word,secs){
   return T.map((t,i)=>[`${q(ws.name)}!I${5+i}`,t[2]]);
 }
 function result(wb,x,b,ms,label,rev,exp){
-  const ws=addSheet(wb,'نتيجة النشاط',{});ws.columns=[24,20,20,20].map(width=>({width}));top(ws,4,`نتيجة نشاط ${bname(b)} - ${x.lab}`);
+  const ws=addSheet(wb,'نتيجة النشاط',{});ws.columns=[32,20,20,20].map(width=>({width}));top(ws,4,`نتيجة نشاط ${bname(b)} - ${x.lab}`);
   headRow(ws,2,['الشهر','الإيرادات','المصروفات','صافي الدخل'],{fill:C.light,sz:15,h:30});let r=3,a=0,z=0;
   ms.forEach((m,i)=>{[label(m),f(rev[i][0],rev[i][1]),f(exp[i][0],exp[i][1]),f(`B${r}-C${r}`,r3(rev[i][1]-exp[i][1]))].forEach((v,c)=>put(ws,r,c+1,v,{fill:zebra(i),sz:14,edge:edge(c+1,4),red:c===3&&rev[i][1]<exp[i][1]}));ws.getRow(r++).height=25;a+=rev[i][1];z+=exp[i][1]});
   ['الإجمالي',sumf(2,3,r-1,a),sumf(3,3,r-1,z),sumf(4,3,r-1,a-z)].forEach((v,c)=>put(ws,r,c+1,v,{fill:C.bar,b:1,sz:16,edge:edge(c+1,4),bot:1}));ws.getRow(r).height=30;
@@ -109,7 +114,7 @@ function dueSheet(wb,x,b,y,rows,ac,name,src){
   // ارتفاع الصف يُحسب ليملأ الجدول الصفحة بدون أن يتجاوزها
   const lines=([,z,d])=>Math.max(Math.ceil((z.o||'').length/27),Math.ceil((d.n||'').length/42),1),two=R.filter(r=>lines(r)>1).length;
   const page=H.reduce((a,h)=>a+h[1]*5.25+3.75,0)*1.38-50-42-36,h1=Math.max(22,Math.min(32,(page-two*10)/N0));
-  band(ws,1,n,`${ac?'صيانة التكييف':'الصيانة السنوية'}  ${bname(b)}  -  ${y}`,{fill:C.title,sz:22,b:1,h:50});for(let c=1;c<=n;c++)style(ws.getCell(1,c),c,{top:1,bot:1});
+  band(ws,1,n,`${ac?'صيانة التكييف':'الصيانة السنوية'}  ${bname(b)}  -  ${y}`,{fc:C.hd,fill:C.title,sz:22,b:1,h:50});for(let c=1;c<=n;c++)style(ws.getCell(1,c),c,{top:1,bot:1});
   H.forEach((t,i)=>style(put(ws,2,i+1,t[0],{fill:Q.head,b:1,sz:13}),i+1,{bot:1}));ws.getRow(2).height=42;const T=[0,0,0];
   R.forEach((row,i)=>{const [u,z,d]=row,r=3+i,P=paysOf(d,ac),val=ac?+d.ac||0:+d.due||0,all=r3(P.reduce((a,p)=>a+p.a,0)),rem=Math.max(0,r3(val-all)),last=lastPay(b,u,d,ac).t;T[0]+=val;T[1]+=all;T[2]+=rem;
     const paid=src?f(`${q(src.ws.name)}!${L(src.iS)}${r}`,all):all||'';
@@ -154,26 +159,26 @@ const contractsIn=(b,P)=>ents(D.contracts).map(e=>e[1]).sort((x,y)=>TO.indexOf(x
 function table(wb,x,name,t){
   const H=t.head.map(a=>Array.isArray(a)?a:[a]),n=H.length,K=t.kinds||{},ws=addSheet(wb,name,{land:n>6,freeze:2});if(t.one&&t.rows.length<=45)ws.pageSetup.fitToHeight=1;
   const len=v=>v&&v.formula?8:isDay(v)?10:typeof v==='number'?nf(v).length+3:String(v??'').length;
-  ws.columns=H.map((a,i)=>({width:Math.min(46,Math.max(i&&a[1]?12:10,a[0].length+3,...t.rows.slice(0,400).map(r=>len(r[i])*1.05+3)))}));
+  ws.columns=H.map((a,i)=>({width:Math.min(46,Math.max(i&&a[1]?12:10,a[0].length*1.2+3,...t.rows.slice(0,400).map(r=>len(r[i])*(typeof r[i]==='string'&&!isDay(r[i])?1.2:1.05)+3)))}));
   top(ws,n,t.title||name,n<4?16:20);headRow(ws,2,H.map(a=>a[0]),{h:32});let r=3,bi=0,run=3;
   const line=(w,o,h)=>{w.forEach((v,c)=>put(ws,r,c+1,typeof v==='number'&&!v&&!o.b?'':v??'',{sz:12,al:H[c][1]||isDay(v)?'center':'right',edge:edge(c+1,n),red:typeof v==='number'&&v<0,...o}));ws.getRow(r++).height=h};
-  t.rows.forEach((w,i)=>{const k=K[i];if(k==='sec')bi=0;line(w,k==='sec'?{fill:C.sec,b:1}:k==='tot'?{fill:C.light,b:1}:k==='net'?{fill:C.bar,b:1,sz:13}:{fill:zebra(bi++)},k==='net'?28:24)});
+  t.rows.forEach((w,i)=>{const k=K[i];if(k==='sec')bi=0;line(w,k==='sec'?{fill:C.sec,b:1}:k==='tot'?{fill:C.bar,b:1}:k==='net'?{fill:C.net,b:1,sz:13}:{fill:zebra(bi++)},k==='net'?28:24)});
   if(t.foot){const z=r-1,auto=!t.kinds;line(t.foot.map((v,c)=>typeof v==='number'&&auto&&Math.abs(r3(t.rows.reduce((s,w)=>s+(+w[c]||0),0))-v)<.001?sumf(c+1,3,z,v):v),{fill:C.bar,b:1,sz:13,bot:1,red:0},30)}
-  for(const s of[t.note,...(t.after||[])].filter(Boolean)){r++;ws.mergeCells(r,1,r,n);const k=ws.getCell(r,1);k.value=s;k.font={name:F,size:11,color:{argb:'FF595959'}};k.alignment={wrapText:true,horizontal:'right',vertical:'top',readingOrder:'rtl'};ws.getRow(r).height=16*Math.max(1,Math.ceil(s.length/(ws.columns.reduce((a,c)=>a+c.width,0)*.95)))}
+  for(const s of[t.note,...(t.after||[])].filter(Boolean)){r++;ws.mergeCells(r,1,r,n);const k=ws.getCell(r,1);k.value=s;k.font={name:F,size:12,color:{argb:'FF4D626D'}};k.alignment={wrapText:true,horizontal:'right',vertical:'top',readingOrder:'rtl'};ws.getRow(r).height=16*Math.max(1,Math.ceil(s.length/(ws.columns.reduce((a,c)=>a+c.width,0)*.95)))}
   return ws;
 }
 
 // ---------- صفحة A4 واحدة فيها جدول أو أكثر ----------
 // العمود الأول في الجداول الأصغر يمتد ليبقى عرض كل الجداول واحداً
 async function page(E,x,name,title,B){if(!B.length)return null;const wb=make(E,x),n=Math.max(4,...B.map(t=>t.head.length)),ws=addSheet(wb,name,{}),big=B.find(t=>t.head.length===n)||B[0],str=v=>typeof v==='number'?nf(v).length:String(v??'').length;
-  const W=Array.from({length:n},(_,i)=>{const c=big.head[i],num=Array.isArray(c),L=Math.max(0,...big.rows.map(r=>str(r[i])));return i===0?Math.max(24,Math.min(36,L*1.02+3)):num?Math.max(9.5,L*1.15+2.5):Math.max(12,Math.min(28,L*.95+3))});ws.columns=W.map(width=>({width}));
-  let r=1,H=0;const hh=h=>{ws.getRow(r).height=h;H+=h},span=(m)=>n-m+1;band(ws,r,n,title,{fill:C.title,sz:18,b:1,h:38,top:1,bot:1});H+=38;r++;
+  const W=Array.from({length:n},(_,i)=>{const c=big.head[i],num=Array.isArray(c),L=Math.max(0,...B.flatMap(t=>{const j=i-(n-t.head.length);return i&&j<1?[]:[...t.rows,...(t.foot?[t.foot]:[])].map(r=>str(r[i?j:0]))}));return i===0?Math.max(24,Math.min(40,L*1.2+3)):num?Math.max(9.5,L*1.25+3):Math.max(12,Math.min(30,L*1.2+3))});{const j=W.map((_,i)=>i).filter(i=>i&&Array.isArray(big.head[i])),x=Math.max(...j.map(i=>W[i]));j.forEach(i=>W[i]=x)}ws.columns=W.map(width=>({width}));
+  let r=1,H=0;const hh=h=>{ws.getRow(r).height=h;H+=h},span=(m)=>n-m+1;band(ws,r,n,title,{fc:C.hd,fill:C.title,sz:18,b:1,h:38,top:1,bot:1});H+=38;r++;
   for(const t of B){const h=t.head.map(a=>Array.isArray(a)?a:[a]),m=h.length,s=span(m),K=t.kinds||{};let bi=0;
-    if(t.title){hh(10);r++;band(ws,r,n,t.title,{fill:C.title,sz:14,b:1,h:28,top:1,bot:1});H+=28;r++}
+    if(t.title){hh(10);r++;band(ws,r,n,t.title,{fc:C.hd,fill:C.title,sz:14,b:1,h:28,top:1,bot:1});H+=28;r++}
     const line=(w,o,ht)=>{for(let c=1;c<=n;c++){const i=c<=s?0:c-s,v=c<=s?(c===1?w[0]:''):w[i],k=put(ws,r,c,typeof v==='number'&&!v?'-':v??'',{sz:12,al:i===0&&!o.hd?'right':h[i]?.[1]||o.hd||isDay(v)?'center':'right',edge:edge(c,n),red:typeof v==='number'&&v<0,...o})}if(s>1)ws.mergeCells(r,1,r,s);hh(ht);r++};
     line(h.map(a=>a[0]),{fill:C.head,b:1,hd:1,bot:1},h.some(a=>a[0].length>12)?34:26);
-    t.rows.forEach((w,i)=>{const k=K[i];if(k==='sec')bi=0;line(w,k==='sec'?{fill:C.sec,b:1}:k==='tot'?{fill:C.light,b:1}:k==='net'?{fill:C.bar,b:1,sz:13}:{fill:zebra(bi++)},k==='net'?26:22)});if(t.foot)line(t.foot,{fill:C.bar,b:1,bot:1},26);
-    if(t.note){ws.mergeCells(r,1,r,n);const k=ws.getCell(r,1);k.value=t.note;k.font={name:F,size:10,color:{argb:'FF595959'}};k.alignment={wrapText:true,horizontal:'right',vertical:'middle',readingOrder:'rtl'};hh(18);r++}}
+    t.rows.forEach((w,i)=>{const k=K[i];if(k==='sec')bi=0;line(w,k==='sec'?{fill:C.sec,b:1}:k==='tot'?{fill:C.bar,b:1}:k==='net'?{fill:C.net,b:1,sz:13}:{fill:zebra(bi++)},k==='net'?26:22)});if(t.foot)line(t.foot,{fill:C.bar,b:1,bot:1},26);
+    if(t.note){ws.mergeCells(r,1,r,n);const k=ws.getCell(r,1);k.value=t.note;k.font={name:F,size:11,color:{argb:'FF4D626D'}};k.alignment={wrapText:true,horizontal:'right',vertical:'middle',readingOrder:'rtl'};hh(18);r++}}
   // الاتجاه الذي يعطي خطاً أكبر
   const w=W.reduce((a,b)=>a+b*5.25+3.75,0);ws.pageSetup.fitToHeight=1;ws.pageSetup.orientation=Math.min(794/w,527/H)>Math.min(547/w,774/H)*1.1?'landscape':'portrait';return out(wb)}
 
