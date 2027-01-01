@@ -204,3 +204,12 @@ tfoot .hot,tfoot .mut,tr.tot .hot,tr.tot .mut,tr.net .hot,tr.net .mut{color:inhe
 @media(min-width:701px){.vl .scroll>table td[data-l="الاسم"]{min-width:0}}@media(min-width:701px) and (max-width:1250px){.vl .scroll>table>tbody>tr>td,.vl .scroll>table>thead th{padding-inline:5px}.vl thead th:nth-child(7){min-width:96px}.el{max-width:135px}}
 #vdoc{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:8px}#vdoc h3{font-size:15px}#vdoc .al{margin:0}td small.clip{display:inline-flex;align-items:center;gap:1px;margin-inline-start:6px;font-size:12px}
 #vdoc .vth{display:flex;gap:10px;align-items:center;border:0;padding:0;background:none;text-align:start;white-space:normal;flex:1;overflow-wrap:anywhere}#vdoc .vth small{display:block}.vim{flex:none;width:46px;height:46px;border:1px solid var(--grid);border-radius:6px;overflow:hidden;display:grid;place-items:center;font:700 12px var(--head);color:var(--hd);background:var(--band)}.vim img{width:100%;height:100%;object-fit:cover}#vdoc .al li.vsee{display:grid;gap:10px}.vsee img{display:block;max-width:100%;max-height:70dvh;margin-inline:auto;border-radius:6px}.vsee iframe{width:100%;height:60dvh;border:1px solid var(--grid);border-radius:6px;background:#fff}
+
+/* رسالة الخطأ الثابتة أعلى الصفحة، والخانة التي فيها المشكلة */
+#err{position:fixed;inset:12px 12px auto;margin:0 auto;width:min(720px,calc(100vw - 24px));box-sizing:border-box;background:#c62828;color:#fff;border:2px solid #fff;border-radius:14px;padding:14px 18px;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;font-size:18px;font-weight:600;line-height:1.5;box-shadow:0 10px 34px #0008;z-index:99}
+#err[hidden]{display:none}#err .ei{flex:none;width:30px;height:30px;border-radius:50%;background:#fff;color:#c62828;display:grid;place-items:center;font-size:20px;line-height:1}#err .et{flex:1 1 240px;overflow-wrap:anywhere}
+#err .ea{display:contents}#err button{background:transparent;border:1px solid #fff;color:#fff;font-weight:600}#err .ea button{background:#fff;color:#a31515}
+[aria-invalid=true]{border:2px solid #c62828!important;outline-color:#c62828!important;background:light-dark(#fdeaea,#4a1d1d)!important}.fe{display:block;margin-top:4px;font-size:15px;color:light-dark(#c62828,#ff8f8f);font-weight:600}
+@media print{#err{display:none!important}}
+.kpi button.s{font-size:14px;vertical-align:middle;margin-inline-start:6px}
+dialog form>*{min-width:0}
