@@ -18,7 +18,7 @@ const TABS=[['home','الرئيسية'],['rent','تحصيل الإيجار'],['a
 
 // ---------- الحالة ----------
 let S={b:'all',m:today().slice(0,7),y:+today().slice(0,4),per:'m',rep:'income',q:'',f:'all',own:''},tab='home',db=null,dl=null,ready=0,cur=null;
-try{Object.assign(S,JSON.parse(localStorage.aqar||'{}'),{q:'',ec:[],ac:[],ax:[],af:'',rq:'',rs:'',rn:'',zq:'',zb:'',zt:'',za:'',zw:'',zc:'',z1:'',z2:'',n1:'',n2:'',zall:0,vt:'',vw:'',vs:'',vq:'',v1:'',v2:'',va1:'',va2:'',vb:'',lq:'',lu:'',lb:'',lk:'',l1:'',l2:''})}catch{}
+try{Object.assign(S,JSON.parse(localStorage.aqar||'{}'),{q:'',ec:[],ac:[],ax:[],af:'',rq:'',rs:'',rn:'',zq:'',zb:'',zt:'',za:'',zw:'',zc:'',z1:'',z2:'',n1:'',n2:'',zall:0,nq:'',ns:'',nc:'',nh:'',nd1:'',nd2:'',nm1:'',nm2:'',vt:'',vw:'',vs:'',vq:'',v1:'',v2:'',va1:'',va2:'',vb:'',lq:'',lu:'',lb:'',lk:'',l1:'',l2:''})}catch{}
 const keep=()=>{try{localStorage.aqar=JSON.stringify(S)}catch{}};
 const ym=()=>Array.from({length:12},(_,i)=>`${S.y}-${p2(i+1)}`);
 const tok=()=>{let a=S.from||S.m+'-01',z=S.to||mend(S.m);if(a>z)[a,z]=[z,a];return rtok(a,z,S.rb||'d')};
@@ -513,7 +513,7 @@ A.xPage=()=>{const xl=(n,l)=>xl0(n,soSheets(l));const X=xctx(),all=S.b==='all',b
   if(tab==='contracts'&&cvOn()){const L=conNext(),d=cdNow(conNext0()),t=[cvName(),ctOn()?CT.find(x=>x[0]===S.ct)[1]:'',who,d==='all'?'':CD.find(x=>x[0]===d)?.[1]||dn(d)].filter(Boolean),rows=L.map(x=>[bname(x.c.b),ctName(x.c),x.c.v||'',x.fire?'بدون دفعات':x.no,x.on||'غير محدد',x.fire?'':x.a,conSt(x)]);
     return xl(t.join(' - '),rows.length?[[cvName(),{title:t.join(' · '),head:['العمارة','النوع','الشركة','الدفعة','تاريخ الاستحقاق',['المبلغ',N],'الحالة'],rows,foot:['الإجمالي','','','','',r3(L.reduce((s,x)=>s+(x.a||0),0)),'']}]]:[])}
   if(tab==='contracts')return saveX((ctOn()?'عقود '+CT.find(x=>x[0]===S.ct)[1]:CONS)+' - '+who,E=>XLS.contracts(E,X,bs,ctOn()?S.ct:''));
-  if(tab==='annual'){const L=dueList(bs).filter(x=>{const s=dueSum(x[3]);return S.f!=='no'||s.rem||s.arem}),y=yLab();return saveX(`الصيانة السنوية - ${who} - ${y}`,E=>XLS.annual(E,{...X,P:yper(),lab:String(y)},L))}
+  if(tab==='annual'){const L0=nList(bs),K=nPick(L0),L=K.length?K:L0,y=yLab(),F=[...nFac().map(x=>x[2]),S.nq,K.length?'المحدد':''].filter(Boolean);return saveX(safeN(['الصيانة السنوية',who,...(nRg()?[]:[y]),...F].join(' - ')).slice(0,120),E=>XLS.annual(E,{...X,P:yper(),lab:String(y)},L))}
   if(tab==='income'&&!(S.af&&afN())){S.af='r';try{return A.xPage()}finally{S.af=''}}
   if((tab==='money'||tab==='income')&&S.af&&afN()){const Z=all?[...bids(),...offs()]:[S.b],R=afRows(Z),rows=R.map(x=>[/^\d{4}-\d\d$/.test(x[0])?mname(x[0]):x[0],bname(x[1]),x[2],x[3]]),B=afB(R),w0=all?'كل العمارات والمكتب':bname(S.b),T=`${afN()} · ${w0} · ${pLab()}`;
     return xl(name(afN()),rows.length?[[afN(),{title:T,head:['التاريخ','العمارة','البيان',['المبلغ',N]],rows,foot:foot(rows,3)}],...(B.length>1?[['حسب العمارة',{title:T,head:['العمارة',['عدد الحركات',N],['المبلغ',N]],rows:B,foot:foot(B,1)}]]:[])]:[])}
@@ -535,7 +535,7 @@ A.xFile=()=>{const t=rget(tok()),y=S.per==='r'?+t.z.slice(0,4):S.y;form('ملف 
 // ---------- واجهة العمارة ----------
 // بنود كشف التحصيل بعد البحث والتصفية
 // استحقاقات الصيانة السنوية: سنة كاملة، أو ما يقع موعده داخل الفترة
-const dueList=bs=>{const t=S.per==='r'&&rget(tok()),o=[];for(const b of bs)for(const y of t?Array.from({length:+t.z.slice(0,4)-+t.a.slice(0,4)+1},(_,i)=>+t.a.slice(0,4)+i):[S.y])for(const [u,x] of units(b)){const r=D.dues[b+'_'+y]?.rows?.[u];if(!r)continue;const s=dueSum(r),on=r.on||y+'-01-01';if(!+r.due&&!+r.ac&&!s.p&&!s.a||t&&(on<t.a||on>t.z))continue;o.push([b,u,x,r,y])}return o};
+const dueList=(bs,rg)=>{const t=rg||S.per==='r'&&rget(tok()),o=[];for(const b of bs)for(const y of t?Array.from({length:+t.z.slice(0,4)-+t.a.slice(0,4)+1},(_,i)=>+t.a.slice(0,4)+i):[S.y])for(const [u,x] of units(b)){const r=D.dues[b+'_'+y]?.rows?.[u];if(!r)continue;const s=dueSum(r),on=r.on||y+'-01-01';if(!+r.due&&!+r.ac&&!s.p&&!s.a||t&&(on<t.a||on>t.z))continue;o.push([b,u,x,r,y])}return o};
 const txList=bs=>{const P=period(),o=[];for(const x of bs)for(const [,d] of ents(D.months))if(d.b===x)for(const [id,k] of ents(d.tx))if(inP(P,d.m,k.d))o.push([x,d.m,id,k]);return o.sort((a,c)=>(a[3].d||a[1])<(c[3].d||c[1])?-1:1)};
 const rentList=bs=>bs.flatMap(b=>rowsFor(b,period()).map(x=>[b,...x])).filter(([b,u,r,c])=>(S.f==='all'?S.b!=='all'||c.rem||S.q:S.f==='no'?c.rem:S.f==='yes'?c.paid>0:c.own>0)&&(!S.q||[uno(b,u),r.t,r.o,bname(b)].join(' ').includes(S.q)));
 function facade(b){
@@ -703,14 +703,6 @@ rent:{bar:()=>selB(1)+per(MY)+`<label>بحث<input id="fq" data-s="q" value="${h
   const miss=all||!one||!ed('rent')?[]:units(S.b).filter(([u])=>!D.months[mkey(S.b,S.m)]?.rows?.[u]),add=miss.length?`<p><label style="max-width:360px">تحصيل لوحدة غير موجودة في الكشف<select id="addu">${opt([['','اختر الوحدة'],...miss.map(([u,x])=>[u,[x.no,x.t||x.o].filter(Boolean).join(' · ')])],'')}</select></label></p>`:'';
   return K+
   `<section><header><h2>${all&&S.f==='all'&&!S.q?'وحدات لم تُحصّل بالكامل':'كشف التحصيل'}</h2><span class="mut">${list.length} وحدة</span></header>${list.length?tbl([...(all?['العمارة']:[]),'الوحدة',...(one?[]:['الشهر']),'المستأجر والمالك',['المستحق','n'],['المحصل','n'],...(E?[['تعديل','act ed']]:[]),['المتبقي','n'],['عمولة','n'],['الماء الخارجي','n'],['صيانة شهرية','n'],['صافي المالك','n'],['المحول','n'],['','act']],list.map(([b,u,r,c,m])=>[...(all?[h(bname(b))]:[]),`<button class="lnk" ${at('collect',{b,u,m})}>${h(uno(b,u))}</button>`,...(one?[]:[h(mname(m))]),`${h(r.t||r.o||'-')}${r.t&&r.o?`<small>${h(r.o)}</small>`:''}${ownS(D.buildings[b]?.units?.[u],m,r.o)?`<small>${h(ownS(D.buildings[b].units[u],m,r.o))}</small>`:''}${r.n?`<small>${h(r.n)}</small>`:''}`,kd(c.due),c.paid?kd(c.paid)+`<small>${dt(r.pd)}</small>${wayN(r)?`<small>${wayN(r)}</small>`:''}${(w=>w?`<small class="wh">${h(w)}</small>`:'')(whoS('months',mkey(b,m),'rows.'+u))}`:'',...(E?[c.paid||c.out?pen('collect',{b,u,m},'تعديل التحصيل والتحويل'):'']:[]),c.rem?`<b class="hot">${kd(c.rem)}</b>`:'',kz(c.com),kz(c.wat),kz(c.mnt),kz(c.pay),c.out?kd(c.out)+`<small>${dt(r.od)}</small>`:'',c.rem?btn(c.paid?'استكمال':'تحصيل','collect',{b,u,m},'s p'):c.own>0&&+r.rent?btn('تم التحويل','xfer',{b,u,m}):'']),all||S.f!=='all'||S.q?null:['الإجمالي',...(one?[]:['']),'',kd(t.due),kd(t.paid),...(E?['']:[]),kd(t.rem),kd(t.com),kd(t.wat),kd(t.mnt),kd(t.pay),kd(t.out),'']):'<p class="empty">لا توجد وحدات بهذه الشروط.</p>'}${add}</section>`}},
-
-annual:{bar:()=>selB(1)+per(YY)+seg('f',[['all','الكل'],['no','عليها متبقي']]),draw(){
-  const bs=S.b==='all'?bids():[S.b].filter(b=>b!=='office'),L=dueList(bs),E=ed('annual'),has=S.per==='r'||bs.some(b=>D.dues[b+'_'+S.y]),T=today();
-  if(!has)return`<div class="call"><div><h3>استحقاقات ${S.y} لم تُجهّز بعد</h3>تُجهّز من قيمة الصيانة السنوية والتكييف وتاريخ الاستحقاق المسجلة لكل وحدة.</div>${btn('جهّز سنة '+S.y,'openYear',{y:S.y},'p')}</div>`;
-  let td=0,tp=0,ta=0,tc=0,tr=0,to=0;const rows=[],pd=(b,u,r,ac)=>{const l=lastPay(b,u,r,ac);return(isNaN(Date.parse(l.t))||!/^\d{4}-/.test(l.t)?h(l.t):dt(l.t))+(l.more&&!ac?`<small>آخر دفعة من ${l.more+1}</small>`:'')};
-  for(const [b,u,x,r,y] of L){const s=dueSum(r),ps=ents(r.pays);td+=+r.due||0;tp+=s.p;ta+=+r.ac||0;tc+=s.a;tr+=s.rem;const late=s.rem&&(!r.on||r.on<=T);if(late)to+=s.rem;
-    if(S.f==='no'&&!s.rem&&!s.arem)continue;rows.push([...(S.b==='all'?[h(bname(b))]:[]),`<button class="lnk" ${at('due',{b,u,y})}>${h(x.no)}</button>`,`${h(x.o||'-')}${x.ph?`<small><bdi>${h(x.ph)}</bdi></small>`:''}${r.n?`<small>${h(r.n)}</small>`:''}`,dt(r.on),kz(r.due),kz(s.p),...(E?[ps.length?ps.length===1?pen('payEd',{b,u,y,id:ps[0][0]},'تعديل الدفعة'):pen('due',{b,u,y},'تعديل الدفعات'):'']:[]),pd(b,u,r,0),s.rem?`<b class="${late?'hot':''}">${kd(s.rem)}</b>${late?'<small>مستحق</small>':''}`:'',(+r.ac?kd(s.a)+' من '+kd(r.ac):kz(s.a))+(s.a?`<small>${pd(b,u,r,1)}</small>`:''),btn('دفعة','due',{b,u,y},s.rem?'s p':'s')])}
-  return`<div class="kpi">${kpi(S.per==='r'?'مستحق خلال الفترة':'المقرر للسنة',kd(td))}${kpi('المحصل',kd(tp))}${kpi('المتبقي',kd(tr))}${kpi('منه حلّ موعده',kd(to),to?'hot':'')}${kpi('صيانة التكييف المحصلة',kd(tc)+' <span>من '+kd(ta)+'</span>')}</div>${rows.length?tbl([...(S.b==='all'?['العمارة']:[]),'الوحدة','المالك','الاستحقاق',['القيمة','n'],['المحصل','n'],...(E?[['تعديل','act ed']]:[]),'تاريخ السداد',['المتبقي','n'],['التكييف','n'],['','act']],rows):'<p class="empty">لا توجد وحدات بهذه الشروط.</p>'}`}},
 
 // الإيرادات والمصروفات صفحتان بنفس البناء. المسحوبات وحركات الخزينة مع المصروفات
 income:{bar:()=>V.money.bar(),draw:()=>V.money.draw()},
@@ -1461,6 +1453,56 @@ V.vouch={bar:()=>{const tg=([k,l,L])=>`<div role="group" aria-label="${l}"><h3>$
 const vBtn=(ref,t='سند')=>vCan()?btn(vRef(ref)?`${t} ${vRef(ref).no}`:t,'vNew',{ref},''):'',vLock=ref=>{const v=vRef(ref);return v&&`على هذه الحركة ${VK[v.k]} رقم ${v.no}. ألغِ السند أولاً`},vTxLock=(b,m,id)=>{const v=id[0]==='v'&&vGet(id.slice(1));return v&&v.st==='ok'?`سجّلها ${VK[v.k]} رقم ${v.no}. ألغِ السند وتُحذف معه`:vAll().filter(x=>x.ref?.startsWith('tx|')&&x.ref.split('|')[3]===id&&x.st!=='off').map(x=>`على هذه الحركة ${VK[x.k]} رقم ${x.no}. ألغِ السند أولاً`)[0]};
 const vAsk=ref=>vCan()?ck('vc','إصدار سند بعد الحفظ',false):'',vThen=(on,ref)=>on&&setTimeout(()=>A.vNew({ref}),500);
 
+// ---------- الصيانة السنوية: خانة بحث وفلاتر، وتحديد وحدات ----------
+const NK=['ns','nc','nh','nd1','nd2','nm1','nm2'];
+const NF=()=>[['ns','الحالة',[['late','حلّ موعدها'],['up','لم يحل موعدها'],['rem','عليها متبقي'],['part','مدفوع جزء منها'],['paid','مسددة بالكامل'],['zero','بدون صيانة سنوية']]],['nc','التكييف',[['rem','عليها متبقي تكييف'],['paid','تكييف مسدد'],['no','بدون تكييف']]],['nh','هاتف المالك',[['y','مسجل'],['n','غير مسجل']]]];
+const NDT=()=>{const T=today(),m=T.slice(0,7),n=madd(m,1);return[['هذا الشهر',m+'-01',mend(m)],['الشهر القادم',n+'-01',mend(n)],['خلال 30 يوماً',T,addDays(30)],['الشهور الثلاثة القادمة',n+'-01',mend(madd(m,3))]]};
+const nMo=()=>S.nd1&&S.nd2===mend(S.nd1.slice(0,7))&&S.nd1.endsWith('-01')?S.nd1.slice(0,7):'';
+const nFac=()=>[...NF().filter(([k])=>vOn(k).length).map(([k,l,L])=>[k,l,vOn(k).map(x=>L.find(e=>e[0]===x)?.[1]).join(' أو ')]),...(S.nd1||S.nd2?[['nd1,nd2','الاستحقاق',NDT().find(x=>x[1]===S.nd1&&x[2]===S.nd2)?.[0]||(nMo()?mname(nMo()):vRng(S.nd1,S.nd2,dn))]]:[]),...(S.nm1||S.nm2?[['nm1,nm2','المتبقي',vRng(S.nm1,S.nm2,x=>f0(np(x)))]]:[])];
+const nFacH=()=>nFac().map(([k,l,t])=>`<span class="fc"><b>${l}</b><span>${h(t)}</span><button type="button" ${at('nX',{k})} aria-label="إزالة فلتر ${l}">×</button></span>`).join('');
+// فترة استحقاق كاملة تتقدم على السنة المختارة، حتى يعمل «الشهر القادم» في آخر السنة
+const nRg=()=>{let a=S.nd1,z=S.nd2;if(!(a>='2000'&&z>='2000'&&a<'2100'&&z<'2100'))return null;if(a>z)[a,z]=[z,a];return{a,z}};
+const nLate=(s,r)=>s.rem>0&&(!r.on||r.on<=today());
+const nList=bs=>{const g=nRg(),Q=norm(digits(S.nq||'')).split(' ').filter(Boolean),O=Object.fromEntries(NF().map(([k])=>[k,vOn(k)])),n1=S.nm1?np(S.nm1):null,n2=S.nm2?np(S.nm2):null,dated=S.nd1||S.nd2;
+  const ok=(k,T)=>!O[k].length||O[k].some(x=>T[x]);
+  return dueList(bs,g).filter(([b,u,x,r,y])=>{const s=dueSum(r),on=r.on||y+'-01-01',late=nLate(s,r);
+    return ok('ns',{late,up:s.rem&&!late,rem:s.rem||s.arem,part:s.p&&s.rem,paid:+r.due&&!s.rem,zero:!+r.due})&&ok('nc',{rem:s.arem,paid:+r.ac&&!s.arem,no:!+r.ac})&&ok('nh',{y:x.ph,n:!x.ph})
+      // مع موعد استحقاق: الوحدات التي لها صيانة سنوية فقط، إلا إذا طُلب غيرها
+      &&(!dated||+r.due||O.ns.includes('zero')||O.nc.length)&&(g||(!S.nd1||on>=S.nd1)&&(!S.nd2||on<=S.nd2))&&(n1===null||s.rem>=n1)&&(n2===null||s.rem<=n2)
+      &&(!Q.length||(H=>Q.every(w=>H.includes(w)))(norm([bname(b),x.no,x.o,x.ph,r.n,dn(on),f0(r.due)].join(' '))))})};
+// الوحدات المحددة: تُحسب من المعروض فقط
+const nSel=new Set(),nKey=x=>[x[0],x[1],x[4]].join('|'),nPick=L=>L.filter(x=>nSel.has(nKey(x))),nBs=()=>S.b==='all'?bids():[S.b].filter(b=>b!=='office');
+const nSum=L=>{const P=nPick(L);return P.length?`<b>محدد ${P.length}</b><span>المتبقي <b>${kd(P.reduce((s,x)=>s+dueSum(x[3]).rem,0))}</b></span><span>التصدير للمحدد فقط</span>${btn('إلغاء التحديد','nAll',{v:''})}`:`<span>اضغط على الصف لتحديده</span>`};
+function nPaint(){view.querySelectorAll('.nck').forEach(c=>{c.checked=nSel.has(c.dataset.n);c.closest('tr').classList.toggle('on',c.checked)});const e=view.querySelector('.nsb');if(e)e.innerHTML=nSum(nList(nBs()))}
+function nRef(){const f=bar.querySelector('.fcs');if(!f)return;f.innerHTML=nFacH();bar.querySelectorAll('[data-a=nF]').forEach(b=>b.setAttribute('aria-pressed',vOn(b.dataset.k).includes(b.dataset.v)));bar.querySelectorAll('[data-a=nD]').forEach(b=>b.setAttribute('aria-pressed',S.nd1===b.dataset.x&&S.nd2===b.dataset.z));
+  for(const k of['nd1','nd2','nm1','nm2']){const e=bar.querySelector(`[data-s=${k}]`);if(e.value!==(S[k]||''))e.value=S[k]||''}bar.querySelector('[data-s=nmo]').value=nMo();bar.querySelector('#nclr').hidden=!nFac().length;body()}
+A.nF=({k,v})=>{const L=vOn(k);S[k]=(L.includes(v)?L.filter(x=>x!==v):[...L,v]).join(',');nRef()};
+A.nD=({x,z})=>{const on=S.nd1===x&&S.nd2===z;S.nd1=on?'':x;S.nd2=on?'':z;nRef()};
+A.nX=({k})=>{(k?k.split(','):NK).forEach(q=>S[q]='');nRef();$('#fnq')?.focus()};
+A.nAll=({v})=>{const L=nList(nBs());v?L.forEach(x=>nSel.add(nKey(x))):nSel.clear();nPaint()};
+view.addEventListener('change',e=>{const c=e.target.closest('.nck');if(c){c.checked?nSel.add(c.dataset.n):nSel.delete(c.dataset.n);nPaint()}});
+view.addEventListener('click',e=>{if(tab!=='annual'||e.target.closest('button,a,input,summary,label')||String(getSelection()))return;const c=e.target.closest('tbody tr')?.querySelector('.nck');if(c)c.click()});
+V.annual={bar:()=>{const tg=([k,l,L])=>`<div role="group" aria-label="${l}"><h3>${l}</h3><div class="chips">${L.map(([v,n])=>`<button type="button" class="s" ${at('nF',{k,v})} aria-pressed="${vOn(k).includes(v)}">${n}</button>`).join('')}</div></div>`,i=(k,l,x)=>`<label>${l}<input data-s="${k}" ${x} value="${h(S[k]||'')}"></label>`,D1='type="date"',N1='inputmode="decimal" dir="ltr" autocomplete="off"',y0=Math.min(S.y,+today().slice(0,4)),[F,...G]=NF();
+  const mo=[0,1].flatMap(d=>MN.map((n,j)=>[`${y0+d}-${p2(j+1)}`,`${n} ${y0+d}`]));
+  return selB(1)+per(YY)+`<div class="vsb"><div class="vsi"><span class="fcs">${nFacH()}</span><input id="fnq" data-s="nq" type="search" aria-label="بحث في الصيانة السنوية" value="${h(S.nq||'')}" placeholder="بحث بالمالك أو الوحدة أو الهاتف" autocomplete="off"></div><details class="vfd"><summary>الفلاتر</summary><div class="vfp">${tg(F)}
+    <div role="group" aria-label="موعد الاستحقاق"><h3>موعد الاستحقاق</h3><div class="chips">${NDT().map(([n,x,z])=>`<button type="button" class="s" ${at('nD',{x,z})} aria-pressed="${S.nd1===x&&S.nd2===z}">${n}</button>`).join('')}</div><div class="v2"><label class="full">شهر معين<select data-s="nmo">${opt([['','اختر الشهر'],...mo],nMo())}</select></label>${i('nd1','من',D1)}${i('nd2','إلى',D1)}</div></div>
+    ${G.map(tg).join('')}
+    <div role="group" aria-label="المبلغ المتبقي"><h3>المبلغ المتبقي</h3><div class="v2">${i('nm1','من',N1)}${i('nm2','إلى',N1)}</div></div>
+    <button type="button" class="s x" id="nclr" ${at('nX')}${nFac().length?'':' hidden'}>مسح كل الفلاتر</button></div></details></div>`},
+draw(){
+  const bs=nBs(),g=nRg(),E=ed('annual'),T=today(),no=y=>!bs.some(b=>D.dues[b+'_'+y]);
+  const call=y=>`<div class="call"><div><h3>استحقاقات ${y} لم تُجهّز بعد</h3>تُجهّز من قيمة الصيانة السنوية والتكييف وتاريخ الاستحقاق المسجلة لكل وحدة.</div>${btn('جهّز سنة '+y,'openYear',{y},'p')}</div>`;
+  if(!g&&S.per!=='r'&&no(S.y))return call(S.y);
+  // فترة الفلتر تدخل سنة لم تُجهّز
+  const miss=g?[...new Set([+g.a.slice(0,4),+g.z.slice(0,4)])].filter(y=>y>=+T.slice(0,4)&&no(y)):[];
+  const all=dueList(bs,g).length,L=nList(bs),flt=nFac().length||S.nq;
+  let td=0,tp=0,ta=0,tc=0,tr=0,to=0;const rows=[],pd=(b,u,r,ac)=>{const l=lastPay(b,u,r,ac);return(isNaN(Date.parse(l.t))||!/^\d{4}-/.test(l.t)?h(l.t):dt(l.t))+(l.more&&!ac?`<small>آخر دفعة من ${l.more+1}</small>`:'')};
+  for(const z of L){const [b,u,x,r,y]=z,s=dueSum(r),ps=ents(r.pays),late=nLate(s,r),k=nKey(z),lnk=`<button class="lnk" ${at('due',{b,u,y})}>${h(x.no)}</button>`,bx=t=>`<span class="nk"><input type="checkbox" class="nck" data-n="${h(k)}" aria-label="تحديد ${h(bname(b)+' '+x.no)}"${nSel.has(k)?' checked':''}>${t}</span>`;
+    td+=+r.due||0;tp+=s.p;ta+=+r.ac||0;tc+=s.a;tr+=s.rem;if(late)to+=s.rem;
+    rows.push([...(S.b==='all'?[bx(h(bname(b))),lnk]:[bx(lnk)]),`${h(x.o||'-')}${x.ph?`<small><bdi>${h(x.ph)}</bdi></small>`:''}${r.n?`<small>${h(r.n)}</small>`:''}`,dt(r.on),kz(r.due),kz(s.p),...(E?[ps.length?ps.length===1?pen('payEd',{b,u,y,id:ps[0][0]},'تعديل الدفعة'):pen('due',{b,u,y},'تعديل الدفعات'):'']:[]),pd(b,u,r,0),s.rem?`<b class="${late?'hot':''}">${kd(s.rem)}</b>${late?'<small>مستحق</small>':''}`:'',(+r.ac?kd(s.a)+' من '+kd(r.ac):kz(s.a))+(s.a?`<small>${pd(b,u,r,1)}</small>`:''),btn('دفعة','due',{b,u,y},s.rem?'s p':'s')])}
+  return miss.map(call).join('')+`<div class="kpi">${kpi(flt?'المقرر للمعروض':S.per==='r'?'مستحق خلال الفترة':'المقرر للسنة',kd(td))}${kpi('المحصل',kd(tp))}${kpi('المتبقي',kd(tr))}${kpi('منه حلّ موعده',kd(to)+(to&&!vOn('ns').includes('late')?btn('عرض','nF',{k:'ns',v:'late'}):''),to?'hot':'')}${kpi('صيانة التكييف المحصلة',kd(tc)+' <span>من '+kd(ta)+'</span>')}</div>
+  <section class="nl2"><header><p><b>${L.length}</b> ${!g&&L.length<all?`من ${all} `:''}وحدة</p>${rows.length?btn('تحديد الكل','nAll',{v:1}):''}<div class="nsb" role="status">${rows.length?nSum(L):''}</div></header>${rows.length?tbl([...(S.b==='all'?['العمارة']:[]),'الوحدة','المالك','الاستحقاق',['القيمة','n'],['المحصل','n'],...(E?[['تعديل','act ed']]:[]),'تاريخ السداد',['المتبقي','n'],['التكييف','n'],['','act']],rows):`<p class="empty">لا توجد وحدات بهذه الشروط.${nFac().length?' '+btn('مسح كل الفلاتر','nX'):''}</p>`}</section>`}};
+
 A.goM2=()=>{S.b='all';S.af='';keep();location.hash='money'};
 
 // ---------- الرسم ----------
@@ -1488,8 +1530,8 @@ const CONF={
   scanDel:({id})=>{const x=SC.items.find(q=>q.id===id);return['هل تريد حذف هذا البند من المسودة فعلاً؟',x?jn(x.s||x.no,x.a&&amt(x.a)):'']},
   scanClear:()=>SC.items.length?['هل تريد إفراغ المسودة فعلاً؟',`عدد البنود التي ستُحذف: ${SC.items.length}`,'نعم، أفرغها']:null};
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const{a,...o}=t.dataset;if(!may(a,o))return bad('ليس لديك صلاحية لهذا الإجراء');if(['collect','due','tx','draw','icat','rcat','dname','move','moveEd','payEd','instEd','contract','payInst','bld','unit','paste','general','openings','cat'].includes(a)&&!o.ren)cur={a,o};const z=CONF[a]?.(o);z?ask(z[0],z[1],()=>A[a](o),z[2]):A[a]?.(o)});
-let qt;bar.addEventListener('input',e=>{const k=e.target.dataset.s;if(!['q','zq','rq','rs','rn','lq','vq'].includes(k))return;S[k]=e.target.value.trim();S.zall=0;clearTimeout(qt);qt=setTimeout(body,180)});
-bar.addEventListener('change',e=>{const k=e.target.dataset.s,v=e.target.value;if(!k||['q','zq','rq','rs','rn','lq','vq'].includes(k))return;if(tab==='vouch'){S[k]=v.trim();vRef2();return}if(['z1','z2','n1','n2','l1','l2'].includes(k)){S[k]=v;S.zall=0;body();return}if(k[0]==='z')S.zall=0;if(k==='from'||k==='to'){if(!(v>='2000-01-01'&&v<='2099-12-31'))return;S.from=rget(tok()).a;S.to=rget(tok()).z;S[k]=v;keep();body();snap();return}if(k==='mm')S.m=S.y+'-'+v;else if(k==='y'){S.y=+v;S.m=v+S.m.slice(4)}else S[k]=v;keep();draw()});
+let qt;bar.addEventListener('input',e=>{const k=e.target.dataset.s;if(!['q','zq','rq','rs','rn','lq','vq','nq'].includes(k))return;S[k]=e.target.value.trim();S.zall=0;clearTimeout(qt);qt=setTimeout(body,180)});
+bar.addEventListener('change',e=>{const k=e.target.dataset.s,v=e.target.value;if(!k||['q','zq','rq','rs','rn','lq','vq','nq'].includes(k))return;if(tab==='vouch'){S[k]=v.trim();vRef2();return}if(NK.includes(k)){S[k]=v.trim();nRef();return}if(k==='nmo'){S.nd1=v&&v+'-01';S.nd2=v&&mend(v);nRef();return}if(['z1','z2','n1','n2','l1','l2'].includes(k)){S[k]=v;S.zall=0;body();return}if(k[0]==='z')S.zall=0;if(k==='from'||k==='to'){if(!(v>='2000-01-01'&&v<='2099-12-31'))return;S.from=rget(tok()).a;S.to=rget(tok()).z;S[k]=v;keep();body();snap();return}if(k==='mm')S.m=S.y+'-'+v;else if(k==='y'){S.y=+v;S.m=v+S.m.slice(4)}else S[k]=v;keep();draw()});
 const tip=e=>{const t=e.target.closest?.('[data-tip]'),el=$('#tip');if(t&&el)el.textContent=t.dataset.tip};view.addEventListener('pointerover',tip);view.addEventListener('focusin',tip);
 
 // ---------- الاتصال ----------
