@@ -172,10 +172,10 @@ const lastPay=(b,u,r,ac)=>{const L=ents(r.pays).map(e=>e[1]).filter(p=>(p.k==='a
 const incTo=k=>{const c=cfg().icats||{};for(let i=0;i<9&&c[k]?.del&&c[k].to;i++)k=c[k].to;return k};
 const jeKey=k=>k.startsWith('e:')?'e:'+catTo(k.slice(2)):k==='r:inc'||k.startsWith('r:i_')?(q=>q==='inc'||AUTO.includes(q)?'r:'+q:'r:i_'+q)(incTo(k==='r:inc'?'inc':k.slice(4))):k;
 const jes=()=>jeM??=ents(D.meta.journal?.e).map(([id,x])=>{const lines=ents(x.L).sort((a,b)=>a[0]<b[0]?-1:1).map(([,l])=>({k:jeKey(l.k),dr:+l.dr||0,cr:+l.cr||0,s:l.s||x.s||''}));return{id,...x,s:x.s||lines[0]?.s||'',m:x.d.slice(0,7),lines}}).sort((a,b)=>a.d!==b.d?(a.d<b.d?-1:1):(a.no||0)-(b.no||0));
-// أثر القيود على أرقام العمارة. jc يعادل ما ليس نقدية حتى لا يتغير رصيد الخزينة إلا بسطر الخزينة
+// أثر القيود على أرقام العمارة. jc يعادل ما يدخل معادلة النقدية وليس نقدية (الإيراد التلقائي لا يدخلها) حتى لا يتغير رصيد الخزينة إلا بسطر الخزينة
 function addJe(s,b,P){for(const j of jes())if(j.b===b&&inP(P,j.m,j.d))for(const {k,dr,cr} of j.lines){const t=k.slice(2),a=dr-cr,z=(f,v)=>s[f]=(s[f]||0)+v;
   if(k[0]==='e'){s.exp+=a;s.cats[t]=(s.cats[t]||0)+a;z('jc',a)}
-  else if(k[0]==='r'){if(AUTO.includes(t)){s[t]-=a;z('m_'+t,-a)}else{const c=t.replace(/^i_/,'');s.inc-=a;s.ics[c]=(s.ics[c]||0)-a}z('jc',a)}
+  else if(k[0]==='r'){if(AUTO.includes(t)){s[t]-=a;z('m_'+t,-a)}else{const c=t.replace(/^i_/,'');s.inc-=a;s.ics[c]=(s.ics[c]||0)-a;z('jc',a)}}
   else if(k==='x:cash')z('jc',a);else if(k==='x:draw')z('jdr',-a);else if(k==='x:re')z('jre',-a);else if(k==='x:eq')z('jeq',-a);else if(k[0]==='p')z('jp_'+t,-a)}}
 // شركاء المكتب ونسبهم من صافي النشاط (كل العمارات والمكتب). الأسماء والنسب في الإعدادات cfg().ptn وليست في الكود
 const ptn=()=>ents(cfg().ptn).map(([k,x])=>({k,n:x.n,p:+x.p||0})).sort((a,b)=>a.k<b.k?-1:1);
