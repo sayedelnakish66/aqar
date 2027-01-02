@@ -192,4 +192,27 @@ function position(bs,end){ // المركز المالي في نهاية شهر e
   const p={open,cash:r3(open+z('cash')),adv:z('ownN'),trust:z('ownP'),old:old.net||0,cur:r3(z('net')-(old.net||0)),mv:r3(z('min')-z('mout')+z('jdr')),re:z('jre'),eq:z('jeq'),pt:Object.fromEntries(ptn().map(x=>[x.k,z('jp_'+x.k)])),rem:z('rem')};
   p.assets=r3(p.cash+p.adv);p.equity=r3(p.open+p.old+p.cur+p.mv+p.re+p.eq+Object.values(p.pt).reduce((s,x)=>s+x,0));p.total=r3(p.trust+p.equity);return p;
 }
+// ---------- ملاحظات ملفات الإكسل ----------
+// هل انتهى سبب الملاحظة؟ تُراجع على البيانات الحالية: إما عُدّل تحصيل كل شهورها، أو لم يعد الفرق موجوداً، أو كانت للعلم وصُححت عند الاستيراد
+const NFX=new Set(['paid','out','rent','com','mnt','wat','pd','od','prev']);
+function noteU(n){return units(n.b).find(([,x])=>String(x.no).trim()===String(n.u||'').trim())?.[0]}
+function noteDone(n){
+  const t=n.t||'',b=n.b,u=noteU(n),x=u&&D.buildings[b].units[u],ms=n.ms||[],R=u?ms.map(m=>[m,rowOf(b,u,m)]).filter(e=>e[1]):[],C=R.map(([m,r])=>calcRow(r,b,u,m)),all=f=>C.length>0&&C.length===ms.length&&C.every(f),z0=v=>Math.abs(v)<.001;
+  if(R.length&&R.length===ms.length&&R.every(([m])=>ents(D.months[mkey(b,m)].log).some(([,e])=>(e.i||[]).some(i=>i.k==='edit'&&(i.p===`rows.${u}`)&&(i.c||[]).some(c=>NFX.has(c.f))))))return true;
+  const y=+(t.match(/صيانة (20\d\d):/)?.[1]||2026),due=u&&D.dues[b+'_'+y]?.rows?.[u];let m;
+  if(/^(تاريخ مكتوب خطأ|سنة غير منطقية|تواريخ مكتوبة بسنة خطأ|تاريخ مصروف|رقم الوحدة في كشف الشهر|في صفحة الإيرادات بيانات البنود مزاحة|مجموع عمود)/.test(t))return true;
+  if(/^اسم المالك فارغ/.test(t))return!!x?.o;
+  if(m=t.match(/^المالك في كشف الإيجارات «(.+?)»/))return!!x&&(x.o||'').trim()!==m[1].trim();
+  if(/^المستحق \d+ والمحصل/.test(t))return all(c=>!c.rem&&c.paid<=c.due);
+  if(/^الصيانة السنوية المحصلة/.test(t))return!!due&&dueSum(due).p<=(+due.due||0);
+  if(/^صيانة 20\d\d: المحصل/.test(t))return!!due&&!dueSum(due).rem;
+  if(m=t.match(/^الصيانة المحصلة \d+ والمقررة \d+؛ سُجّل المستحق (\d+)/))return!!due&&+due.due!==+m[1];
+  if(/غير محصل|^سدد \d+|رسم ماء/.test(t))return all(c=>!c.rem);
+  if(/^محصّل \d+ وغير مُدرج|لم يُحوّل للمالك|#REF!/.test(t))return all(c=>z0(c.own));
+  if(/عمولة ولا صيانة|لم تُسجّل عمولة/.test(t))return all(c=>c.com>0);
+  if(m=t.match(/في الإكسل (-?\d+) والمحسوب \d+/))return all(c=>z0(c.own)&&(c.out===+m[1]||r3(c.out+c.via)===+m[1]));
+  if(/المحصل فارغ|المحصل فارغة/.test(t))return all(c=>!c.paid);
+  if(m=t.match(/^تاريخ (التحصيل|التحويل) (\d+)\/(\d+)\/(\d+) بعيد/)){const d=`${m[4]}-${m[3].padStart(2,'0')}-${m[2].padStart(2,'0')}`;return R.length>0&&R.every(([,r])=>(m[1]==='التحصيل'?r.pd:r.od)!==d)}
+  if(/الباقي 2100/.test(t))return opening(b)!==0;
+  return false}
 if(typeof module!=='undefined')module.exports={unitAt,since,openRows,changeUnit,units,D,rtok,mend,dadd,before,upto,ytd,ents,rowsFor,payD,openSum,calcMonth,sum,balance,arrears,dirty,bids,position,sum};
