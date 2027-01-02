@@ -19,7 +19,12 @@ else{
   // المستخدم المحدد بعمارات: استعلام لكل عمارة ثم دمج النتائج. والقسم الممنوع لا يُطلب من الخادم أصلاً
   const readable=c=>{const P=window.PERM;if(!P)return true;const s=(...t)=>t.some(k=>(P.tabs[k]||'no')!=='no'),e=(...t)=>t.some(k=>P.tabs[k]==='edit');
     return{months:s('home','rent','money','reports')||e('setup','contracts'),dues:s('home','rent','annual','reports')||e('setup'),contracts:s('contracts')}[c]??true};
-  const listen=(c,n,f,g)=>{const none=()=>setTimeout(()=>f({docs:[],empty:true,metadata:{fromCache:false}}),0),B=window.PERM?.b;if(!readable(c))return none();if(!B||c==='meta')return fs.collection(c).limit(n).onSnapshot(f,g);
+  const listen=(c,n,f,g)=>{const none=()=>setTimeout(()=>f({docs:[],empty:true,metadata:{fromCache:false}}),0),B=window.PERM?.b;if(!readable(c))return none();
+    // قواعد الحماية تمنع غير المالك من بعض مستندات meta، فيُطلب كل مستند مسموح وحده
+    if(c==='meta'&&window.PERM){const P=window.PERM,s=(...t)=>!P.b&&t.some(k=>(P.tabs[k]||'no')!=='no'),L=['settings','vlogo','import','import2',...(s('home','money','reports','options')?['journal']:[]),...(s('reports','options')?['budget','partners']:[])],R=new Map();
+      const put=(i,x)=>{R.set(i,x);if(R.size<L.length)return;const docs=[...R.values()].filter(x=>x?.exists);f({docs,empty:!docs.length,metadata:{fromCache:!!R.get('settings')?.metadata.fromCache}})};
+      for(const i of L)fs.doc('meta/'+i).onSnapshot(x=>put(i,x),e=>i==='settings'?g(e):put(i,null));return}
+    if(!B)return fs.collection(c).limit(n).onSnapshot(f,g);
     const L=c==='buildings'?B.filter(b=>b!=='office'):B,R=new Map();if(!L.length)return none();
     for(const b of L)(c==='buildings'?fs.doc('buildings/'+b):fs.collection(c).where('b','==',b).limit(n)).onSnapshot(s=>{R.set(b,s.docs?s:{docs:s.exists?[s]:[],metadata:s.metadata});if(R.size<L.length)return;const v=L.map(x=>R.get(x)),docs=v.flatMap(x=>x.docs);f({docs,empty:!docs.length,metadata:{fromCache:v.some(x=>x.metadata.fromCache)}})},g)};
   const db={collection:c=>({limit:n=>({onSnapshot:(f,g)=>listen(c,n,f,e=>g(code(e)))})}),
@@ -116,7 +121,8 @@ async function people(fs,mail){
   const d=el('dialog',{className:'usr'}),box=el('div');d.append(box);d.onclose=()=>d.remove();document.body.append(d);d.showModal();
   const btn=(t,f,c='s')=>el('button',{type:'button',className:c,textContent:t,onclick:f}),names=()=>[...bids().map(b=>[b,bname(b)]),['office',bname('office')]];
   let v2=false;try{await fs.doc('rulesv/2').get({source:'server'});v2=true}catch(e){v2=e.code!=='permission-denied'?null:false}
-  const warn=()=>v2?'':el('div',{className:'call'},el('div',{},el('h3',{textContent:v2===null?'لا يوجد اتصال':'خطوة واحدة لتفعيل الصلاحيات التفصيلية'}),v2===null?'تحديد الصلاحيات يحتاج اتصالاً بالإنترنت.':'انسخ قواعد الحماية الجديدة، وافتح Firebase، والصقها مكان القديمة ثم اضغط Publish. قبلها يعمل «مدير» و«مشاهد» فقط.'),
+  let v3=!v2;if(v2)try{await fs.doc('rulesv/3').get({source:'server'});v3=true}catch(e){v3=e.code!=='permission-denied'}
+  const warn=()=>v2&&v3?'':el('div',{className:'call'},el('div',{},el('h3',{textContent:v2===null?'لا يوجد اتصال':v2?'تحديث مطلوب لقواعد الحماية':'خطوة واحدة لتفعيل الصلاحيات التفصيلية'}),v2===null?'تحديد الصلاحيات يحتاج اتصالاً بالإنترنت.':v2?'التحديث يحمي رابط النسخة الاحتياطية، ويخفي نسب الشركاء وقيود اليومية عمن لا تخصه. انسخ القواعد، وافتح Firebase، والصقها مكان القديمة ثم اضغط Publish.':'انسخ قواعد الحماية الجديدة، وافتح Firebase، والصقها مكان القديمة ثم اضغط Publish. قبلها يعمل «مدير» و«مشاهد» فقط.'),
     ...(v2===null?[]:[el('div',{className:'chips'},btn('نسخ القواعد',async e=>{const b=e.target;try{await navigator.clipboard.writeText(await rulesText(mail));b.textContent='تم النسخ'}catch{alert('تعذر النسخ. حاول مرة أخرى.')}},'p'),el('a',{className:'btn',href:`https://console.firebase.google.com/project/${window.FIREBASE_CONFIG.projectId}/firestore/rules`,target:'_blank',rel:'noopener',textContent:'فتح Firebase'}),btn('نشرتها، تحقق الآن',()=>{d.close();people(fs,mail)},''))]));
   const sum=r=>{const p=permOf(r),g=l=>SEC.filter(([k])=>p.tabs[k]===l).map(x=>x[1].replace(/ \(.*/,'')),e=g('edit'),v=g('view');return[e.length===6?'يعدّل كل الأقسام':e.length?'يعدّل: '+e.join('، '):'',v.length===8?'يشاهد كل الأقسام':v.length?'يشاهد: '+v.join('، '):'',p.b?'العمارات: '+(p.b.map(b=>bname(b)).join('، ')||'لا شيء'):'كل العمارات',p.x?'':'بدون تصدير',p.del?'':'بدون حذف'].filter(Boolean).join(' · ')};
   const list=async()=>{box.replaceChildren(el('p',{className:'mut',textContent:'جاري التحميل…'}));let s;try{s=await fs.collection('access').get()}catch{box.replaceChildren(el('p',{textContent:'تعذر تحميل المستخدمين.'}),btn('إغلاق',()=>d.close()));return}
@@ -139,7 +145,7 @@ async function people(fs,mail){
         if(to===mail){er.textContent='هذا حساب صاحب البرنامج، وله كل الصلاحيات.';return}if(!ab.checked&&!bs.length){er.textContent='اختر عمارة واحدة على الأقل.';return}if(SEC.every(([k])=>q.tabs[k]==='no')){er.textContent='اختر قسماً واحداً على الأقل، أو استخدم «إيقاف».';return}
         const ro=roleOf(q),plain=ab.checked&&(ro==='full'||ro==='view'),doc={role:Object.values(q.tabs).includes('edit')?'edit':'view',...(nm.value.trim()?{name:nm.value.trim()}:{}),...(r.off?{off:true}:{}),...(plain?{}:{...q,...(ab.checked?{}:{b:bs})})};
         try{if(!id&&(await fs.doc('access/'+to).get()).exists){er.textContent='هذا البريد مضاف من قبل.';return}await fs.doc('access/'+to).set(doc);list()}catch{er.textContent='تعذر الحفظ. تأكد من الاتصال.'}}},
-      el('h2',{textContent:id?'صلاحيات '+(r.name||id):'مستخدم جديد'}),v2?'':warn(),el('div',{className:'g'},el('label',{},'البريد',m),el('label',{},'الاسم (اختياري)',nm)),el('label',{},'الدور',role),
+      el('h2',{textContent:id?'صلاحيات '+(r.name||id):'مستخدم جديد'}),v2&&v3?'':warn(),el('div',{className:'g'},el('label',{},'البريد',m),el('label',{},'الاسم (اختياري)',nm)),el('label',{},'الدور',role),
       el('h3',{textContent:'الأقسام'}),el('ul',{className:'al'},...rows),el('h3',{textContent:'العمارات'}),abL,bl,el('h3',{textContent:'إجراءات'}),xL,delL,er,el('div',{className:'ft'},el('button',{className:'p',textContent:'حفظ'}),btn('رجوع',list,'')));
     box.replaceChildren(f);d.scrollTop=0};
   list();

@@ -52,7 +52,7 @@ V.home.draw=()=>{
     ${li.length?`<div class="fh"><h3>مواعيد وتنبيهات</h3></div><ul class="al">${li.slice(0,5).map(l=>l.outerHTML).join('')}</ul>${li.length>5?`<details class="fd"><summary>باقي التنبيهات (${li.length-5})</summary><ul class="al">${li.slice(5).map(l=>l.outerHTML).join('')}</ul></details>`:''}`:''}
     ${L.length||li.length?'':'<p class="mut">لا يوجد شيء متأخر.</p>'}</div>
   <aside class="mn">${out(K)}${out(sec('نصيب الشركاء'))}</aside></div>
-  ${out(sec('نتيجة نشاط'))}${out(chart)}`};
+  ${out(sec('نتيجة نشاط'))}${out(chart)}${self.PERM?.b?'<p class="mut sm">الأرصدة هنا لا تشمل قيود اليومية اليدوية.</p>':''}`};
 
 // ---------- التحصيل: الوحدة المتأخرة في سطر واحد لكل الشهور ----------
 const rent0=V.rent.draw;

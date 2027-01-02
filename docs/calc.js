@@ -177,8 +177,8 @@ function addJe(s,b,P){for(const j of jes())if(j.b===b&&inP(P,j.m,j.d))for(const 
   if(k[0]==='e'){s.exp+=a;s.cats[t]=(s.cats[t]||0)+a;z('jc',a)}
   else if(k[0]==='r'){if(AUTO.includes(t)){s[t]-=a;z('m_'+t,-a)}else{const c=t.replace(/^i_/,'');s.inc-=a;s.ics[c]=(s.ics[c]||0)-a;z('jc',a)}}
   else if(k==='x:cash')z('jc',a);else if(k==='x:draw')z('jdr',-a);else if(k==='x:re')z('jre',-a);else if(k==='x:eq')z('jeq',-a);else if(k[0]==='p')z('jp_'+t,-a)}}
-// شركاء المكتب ونسبهم من صافي النشاط (كل العمارات والمكتب). الأسماء والنسب في الإعدادات cfg().ptn وليست في الكود
-const ptn=()=>ents(cfg().ptn).map(([k,x])=>({k,n:x.n,p:+x.p||0})).sort((a,b)=>a.k<b.k?-1:1);
+// شركاء المكتب ونسبهم من صافي النشاط (كل العمارات والمكتب). الأسماء في cfg().ptn، والنسب في meta/partners لأن الإعدادات يقرؤها كل مستخدم
+const ptn=()=>ents(cfg().ptn).map(([k,x])=>({k,n:x.n,p:+(x.p??D.meta.partners?.p?.[k])||0})).sort((a,b)=>a.k<b.k?-1:1);
 const share=(net,L=ptn())=>L.map(x=>r3((net||0)*x.p/100));
 // القوائم المالية على الأساس النقدي: الإيراد يُثبت عند تحصيله والمصروف في الشهر الذي يخصه
 const D0='1900-01-01';

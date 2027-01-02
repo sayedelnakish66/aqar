@@ -1,5 +1,5 @@
 rules_version = '2';
-// قواعد «شركة الراعي جروب العقارية» - إصدار 2: صلاحيات لكل مستخدم من access/<البريد>
+// قواعد «شركة الراعي جروب العقارية» - إصدار 3: صلاحيات لكل مستخدم من access/<البريد>
 // tabs: الأقسام (no لا يرى، view يشاهد، edit يعدّل). b: العمارات المسموحة (غيابها = الكل). off: حساب موقوف.
 // من ليس له tabs يعمل بالدور القديم: role = edit يعدّل كل شيء، view يشاهد كل شيء.
 service cloud.firestore {
@@ -27,7 +27,7 @@ service cloud.firestore {
       allow read, write: if owner();
       allow get: if signed() && id == mail();
     }
-    match /rulesv/{v} { allow get: if owner() && v == '2'; }
+    match /rulesv/{v} { allow get: if owner() && v in ['2', '3']; }
 
     match /buildings/{id} {
       allow read:   if owner() || (member() && inB(id));
@@ -59,8 +59,16 @@ service cloud.firestore {
       allow delete: if owner() || (member() && edits('contracts') && inB(resource.data.b) && (whole() || acc().get('del', false) == true));
     }
     match /meta/{id} {
-      allow read:  if owner() || member();
-      allow write: if owner() || (member() && (edits('options') || (id != 'settings' && edits('setup'))));
+      // backup (رابط النسخ ومفتاحه) للمالك فقط. القيود والموازنة ونسب الشركاء لمن له كل العمارات
+      function everyB() { return !('b' in acc()); }
+      allow read:  if owner() || (member() && (
+                      id in ['settings', 'vlogo', 'import', 'import2']
+                      || (id == 'journal' && everyB() && (sees('home') || sees('money') || sees('reports') || sees('options')))
+                      || (id in ['budget', 'partners'] && everyB() && (sees('reports') || sees('options')))));
+      allow write: if owner() || (member() && (
+                      (id in ['settings', 'vlogo'] && edits('options'))
+                      || (id in ['import', 'import2'] && (edits('setup') || edits('options')))
+                      || (id in ['journal', 'budget', 'partners'] && everyB() && edits('options'))));
     }
     match /blobs/{id} {
       allow get, create, update, delete: if owner() || (member() && (edits('contracts') || edits('setup')));
